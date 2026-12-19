@@ -1,0 +1,22 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Oversized reproducible binary artifacts (exceed GitHub 100 MB limit)
+data/graphs_gnn.pkl
+data/graphs_gnn.pkl.gz
+data/graphs_gnn.pkl.zip
+models/*.pkl
+models/*.pt
+
+# Notebooks & OS artifacts
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

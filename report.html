@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>گزارش نهایی: تخمین بدون طیف همبندی جبری گراف (λ₂)</title>
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --accent: #2b6cb0;
+      --accent-soft: #ebf4ff;
+      --text: #1a202c;
+      --muted: #4a5568;
+      --border: #cbd5e0;
+      --bg-card: #f7fafc;
+      --good: #276749;
+      --warn: #c05621;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 15mm 14mm 16mm 14mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Vazirmatn", "IRANSans", "Segoe UI", "Tahoma", "Arial", sans-serif;
+      color: var(--text);
+      background: #edf2f7;
+      margin: 0;
+      padding: 20px 0;
+      line-height: 1.72;
+      font-size: 10.5pt;
+    }
+
+    .page-wrap {
+      max-width: 210mm;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 18mm 16mm;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+      border-radius: 6px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+        font-size: 9.8pt;
+      }
+      .page-wrap {
+        max-width: 100%;
+        padding: 0;
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      h2 {
+        break-after: avoid;
+      }
+      figure, table, .callout, .kpi-grid, .ref-list {
+        break-inside: avoid;
+      }
+      .page-break {
+        break-before: page;
+      }
+    }
+
+    .cover {
+      border-top: 6px solid var(--primary);
+      border-bottom: 2px solid var(--border);
+      padding: 18px 0 18px 0;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    .cover .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--primary);
+      border: 1px solid #bee3f8;
+      padding: 3px 14px;
+      border-radius: 999px;
+      font-size: 9pt;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .cover h1 {
+      font-size: 19pt;
+      color: var(--primary);
+      margin: 6px 0 8px 0;
+      line-height: 1.45;
+    }
+
+    .cover .subtitle {
+      font-size: 11pt;
+      color: var(--muted);
+      margin: 0 0 14px 0;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 22px;
+      font-size: 9pt;
+      color: var(--text);
+      background: var(--bg-card);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 14px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 16px 0 22px 0;
+    }
+
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid #e2e8f0;
+      border-right: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .kpi .val {
+      font-size: 15pt;
+      font-weight: 700;
+      color: var(--primary);
+      direction: ltr;
+      display: block;
+    }
+
+    .kpi .lbl {
+      font-size: 8.3pt;
+      color: var(--muted);
+      margin-top: 2px;
+      display: block;
+    }
+
+    h2 {
+      font-size: 13.5pt;
+      color: var(--primary);
+      border-bottom: 2px solid var(--accent-soft);
+      padding-bottom: 4px;
+      margin: 24px 0 10px 0;
+    }
+
+    h2 .sec-num {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 10pt;
+      padding: 1px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+    }
+
+    h3 {
+      font-size: 11pt;
+      color: var(--accent);
+      margin: 14px 0 6px 0;
+    }
+
+    p {
+      margin: 0 0 9px 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-right: 22px;
+    }
+
+    li {
+      margin-bottom: 4px;
+    }
+
+    code {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 8.7pt;
+      background: #edf2f7;
+      color: #1e3a5f;
+      padding: 1px 5px;
+      border-radius: 3px;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      direction: ltr;
+      unicode-bidi: isolate;
+      white-space: nowrap;
+    }
+
+    .formula-box {
+      direction: ltr;
+      text-align: center;
+      background: var(--bg-card);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 9px 14px;
+      margin: 10px 0;
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 11pt;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-size: 0.88em;
+      line-height: 1.05;
+    }
+
+    .frac .num {
+      border-bottom: 1px solid currentColor;
+      padding: 0 4px 1px 4px;
+    }
+
+    .frac .den {
+      padding: 1px 4px 0 4px;
+    }
+
+    .callout {
+      background: var(--accent-soft);
+      border-right: 4px solid var(--accent);
+      border-radius: 5px;
+      padding: 9px 13px;
+      margin: 11px 0;
+      font-size: 9.6pt;
+    }
+
+    .callout.warn {
+      background: #fffaf0;
+      border-right-color: var(--warn);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 8.6pt;
+    }
+
+    thead th {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 6px 6px;
+      border: 1px solid var(--primary);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    tbody td {
+      padding: 5px 6px;
+      border: 1px solid #cbd5e0;
+      text-align: center;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    tbody td.label-col {
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .num-cell {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr.highlight-row {
+      background: #e6fffa !important;
+      font-weight: 600;
+    }
+
+    figure {
+      margin: 12px 0 14px 0;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 8px 6px 8px;
+      background: #ffffff;
+    }
+
+    figure img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    figcaption {
+      margin-top: 6px;
+      font-size: 8.4pt;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .two-col-figs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .ref-list {
+      font-size: 8.7pt;
+      padding-right: 20px;
+      direction: ltr;
+      text-align: left;
+      line-height: 1.5;
+    }
+
+    .ref-list li {
+      margin-bottom: 4px;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 8.2pt;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <header class="cover">
+    <div class="badge">گزارش نهایی پروژه‌ی نظریه گراف و یادگیری ماشین</div>
+    <h1>تخمین بدون طیف همبندی جبری گراف (<span class="math">λ<sub>2</sub></span>)<br/>با یادگیری ماشین جدولی و شبکه‌های عصبی گراف</h1>
+    <p class="subtitle">رویکرد ۱ (مدل‌های جدولی روی ۳۹ ویژگی سریع غیرطیفی) و رویکرد ۲ (<code>GIN + Virtual Node</code>)</p>
+    <div class="meta-strip">
+      <span><strong>دامنه:</strong> گراف ساده، بدون جهت، بدون وزن و همبند (<span class="math"><em>L</em> = <em>D</em> − <em>A</em></span>)</span>
+      <span><strong>داده:</strong> ۶٬۷۵۰ گراف غیرهم‌ریخت (۹ خانواده + <code>test_large</code>)</span>
+      <span><strong>تکرارپذیری:</strong> <code>SEED = 42</code> (ارزیابی ۵ بذری)</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <span class="val">10.19%</span>
+      <span class="lbl">بهترین MAPE تست (<code>MLP</code> در برابر ۹٬۶۸۵٪ فیدلر)</span>
+    </div>
+    <div class="kpi">
+      <span class="val">0.9982</span>
+      <span class="lbl">بالاترین Spearman روی <code>test</code></span>
+    </div>
+    <div class="kpi">
+      <span class="val">1.99×</span>
+      <span class="lbl">شتاب میانگین در <em>n</em>=3000 برابر <code>eigvalsh</code></span>
+    </div>
+    <div class="kpi">
+      <span class="val">17.14%</span>
+      <span class="lbl">MAPE روی ۱۰ شبکه‌ی واقعی (<span class="math">NetScience: 2.1%</span>)</span>
+    </div>
+  </div>
+
+  <h2><span class="sec-num">۱</span> مقدمه و انگیزه</h2>
+  <p>
+    همبندی جبری یا مقدار ویژه‌ی دوم ماتریس لاپلاسین ترکیبیاتی (<span class="math">λ<sub>2</sub></span>، <strong>مقدار فیدلر</strong>) یکی از کلیدی‌ترین کمیت‌های نظریه گراف طیفی است که میزان پایداری شبکه در برابر قطع، سرعت همگرایی در پروتکل‌های توافق (consensus)، نرخ اختلاط ولگشت تصادفی و کیفیت افراز گراف را مشخص می‌کند. محاسبه‌ی دقیق <span class="math">λ<sub>2</sub></span> نیازمند حل مسئله‌ی مقدار ویژه است که در حالت چگال هزینه‌ی زمانی <span class="math"><em>O</em>(<em>n</em><sup>3</sup>)</span> دارد و در روش‌های تکراری تُنُک نیز روی گراف‌های گلوگاه‌دار و شبه‌خوشه‌ای کند می‌شود. از طرفی کران‌های کلاسیک نظریه گراف هرچند بسیار سریع‌اند، اما در گراف‌های واقعی و گلوگاه‌دار به‌شدت شل و غیردقیق‌اند.
+  </p>
+  <p>
+    در این پروژه، معنای «بدون طیف» به این صورت تثبیت شده است که <span class="math">λ<sub>2</sub></span> <strong>فقط یک‌بار برای تولید برچسب آموزشی و ارزیابی (<code>y</code>)</strong> محاسبه می‌شود و در زمان پیش‌بینی هیچ مقدار ویژه، بردار ویژه، رد توان ماتریس مجاورت یا کدگذاری مکانی لاپلاسینی وارد مدل نمی‌شود. هدف، مقایسه‌ی علمی و جامع بین <strong>رویکرد ۱</strong> (مدل‌های جدولی سریع روی ویژگی‌های غیرطیفی نظریه گراف) و <strong>رویکرد ۲</strong> (شبکه‌ی عصبی گراف <code>GIN + Virtual Node</code>) از نظر دقت، تعمیم‌پذیری، سرعت و تفسیرپذیری است.
+  </p>
+
+  <h2><span class="sec-num">۲</span> مبانی نظری و مراجع تأییدشده</h2>
+  <p>
+    برای گراف ساده، بدون جهت، بدون وزن و همبند <span class="math"><em>G</em> = (<em>V</em>, <em>E</em>)</span> با <span class="math"><em>n</em> = |<em>V</em>|</span> رأس و <span class="math"><em>m</em> = |<em>E</em>|</span> یال، ماتریس لاپلاسین ترکیبیاتی <span class="math"><em>L</em> = <em>D</em> − <em>A</em></span> متقارن و نیمه‌معین مثبت است و مقادیر ویژه‌ی آن <span class="math">0 = λ<sub>1</sub> &lt; λ<sub>2</sub> ≤ ⋯ ≤ λ<sub><em>n</em></sub></span> مرتب می‌شوند [1, 2, 3].
+  </p>
+
+  <h3>۲.۱. مقادیر تحلیلی و اعتبارسنجی عددی</h3>
+  <p>
+    در <code>src/spectral.py</code> مقدار دقیق <span class="math">λ<sub>2</sub></span> برای <span class="math"><em>n</em> ≤ 200</span> با <code>scipy.linalg.eigvalsh</code> و برای <span class="math"><em>n</em> &gt; 200</span> با <code>eigsh</code> (shift-invert با <code>sigma=-1e-7</code> و جایگزین خودکار <code>tracemin_lu</code>) محاسبه می‌شود و پیش از تولید داده، در <code>tests/test_spectral.py</code> با پاسخ تحلیلی چهار خانواده‌ی زیر راستی‌آزمایی شد [1, 3]:
+  </p>
+  <ul>
+    <li>گراف کامل <span class="math"><em>K<sub>n</sub></em></span>: <span class="math">λ<sub>2</sub> = <em>n</em></span> &nbsp;|&nbsp; مسیر <span class="math"><em>P<sub>n</sub></em></span>: <span class="math">λ<sub>2</sub> = 2(1 − cos(π/<em>n</em>))</span></li>
+    <li>دور <span class="math"><em>C<sub>n</sub></em></span>: <span class="math">λ<sub>2</sub> = 2(1 − cos(2π/<em>n</em>))</span> &nbsp;|&nbsp; ستاره <span class="math"><em>S<sub>n</sub></em></span> (<span class="math"><em>n</em> ≥ 3</span>): <span class="math">λ<sub>2</sub> = 1</span> (برای <span class="math"><em>S</em><sub>2</sub> = <em>K</em><sub>2</sub></span>: <span class="math">λ<sub>2</sub> = 2</span>)</li>
+  </ul>
+
+  <h3>۲.۲. کران‌های کلاسیک و تقریب‌های ساختاری</h3>
+  <div class="formula-box">
+    <span class="frac"><span class="num">4</span><span class="den"><em>n</em> · 2 · <em>r&#770;</em></span></span>
+    &nbsp;≤&nbsp;
+    <span class="frac"><span class="num">4</span><span class="den"><em>n</em> · diam(<em>G</em>)</span></span>
+    &nbsp;≤&nbsp; λ<sub>2</sub>(<em>G</em>) &nbsp;≤&nbsp;
+    <span class="frac"><span class="num"><em>n</em></span><span class="den"><em>n</em> − 1</span></span> <em>δ</em>(<em>G</em>)
+    &nbsp;≤&nbsp;
+    <span class="frac"><span class="num">2<em>m</em></span><span class="den"><em>n</em> − 1</span></span>
+  </div>
+  <p>
+    از نامساوی مثلث برای هر رأس <span class="math"><em>s</em></span> داریم <span class="math">diam(<em>G</em>) ≤ 2 · ecc(<em>s</em>)</span>؛ بنابراین استفاده از <span class="math"><em>r&#770;</em> = min<sub><em>s</em>∈<em>S</em></sub> ecc(<em>s</em>)</span> در مخرج کران موهار [2] یک <strong>کران پایین ریاضی کاملاً تضمینی</strong> برای برش خروجی مدل فراهم می‌کند. همچنین برای گراف‌های <span class="math"><em>d</em></span>-منظم تصادفی، تقریب مجانبی آلون–بوپانا/فریدمن برابر <span class="math">λ<sub>2</sub> ≈ <em>d</em> − 2√(<em>d</em>−1)</span> است [4] و کمینه‌ی رسانایی جوامع <strong>Louvain</strong> [5] تقریب غیرطیفی ثابت چیگر محسوب می‌شود.
+  </p>
+
+  <h2><span class="sec-num">۳</span> طراحی دیتاست، حذف هم‌ریختی و مهندسی ویژگی</h2>
+  <p>
+    اسکریپت <code>build_dataset.py</code> به‌صورت همزمان دو فایل همگام با <code>graph_id</code> و <code>split</code> یکسان تولید می‌کند: <code>data/features.csv</code> (۴.۰۵ مگابایت) و <code>data/graphs_gnn.pkl</code> (۱۷۴.۵۵ مگابایت).
+  </p>
+  <ul>
+    <li><strong>۹ خانواده‌ی گراف:</strong> <code>ER</code>، <code>BA</code>، <code>WS</code>، <code>Random_Regular</code> (<span class="math"><em>d</em> ≥ 3</span>)، <code>SBM</code> (۲ تا ۵ بخش)، <code>RGG</code> دوبعدی، <code>Tree</code> (یکنواخت، power-law، شانه و پوشای تصادفی)، <code>Grid</code> (دوبعدی، چنبره‌ای، سه‌بعدی، مثلثی و شش‌ضلعی به همراه رقیق‌سازی جزئی) و <code>Bottleneck</code> (Barbell متقارن/نامتقارن، Lollipop و Relaxed Caveman).</li>
+    <li><strong>جلوگیری از نشت داده:</strong> پیش از تقسیم لایه‌ای <code>train</code> (۴٬۴۱۰)، <code>val</code> (۹۴۵) و <code>test</code> (۹۴۵) در بازه‌ی <span class="math"><em>n</em> ∈ [20, 150]</span> و ساخت <code>test_large</code> (۴۵۰ گراف در <span class="math"><em>n</em> ∈ [200, 350]</span>)، همه‌ی ۶٬۷۵۰ گراف با <code>nx.weisfeiler_lehman_graph_hash</code> فیلتر شدند (<strong>۶٬۷۵۰ هش کاملاً یکتا</strong>).</li>
+    <li><strong>ویژگی‌های غیرطیفی و سریع (۳۹ ویژگی جدولی):</strong> آمارهای پایه و درجه (۱۲)، ساختار محلی و مقاومت شامل خوشه‌بندی برداری‌شده، انتقال‌پذیری، همبستگی درجه، <code>k-core</code>، پل‌ها و نقاط برشی در یک پیمایش DFS (۱۲)، گلوگاه و فاصله‌ی تقریبی شامل ۱۵ BFS، بینیت یالی تقریبی (<code>k=15</code>) و جامعه‌یابی Louvain با کمینه/میانگین رسانایی (۱۱)، و کران‌های کلاسیک (۴).</li>
+    <li><strong>داده آماده‌ی رویکرد ۲:</strong> <code>edge_index</code> دوطرفه با شکل <code>(2, 2m)</code> و ماتریس رأسی <code>x</code> با شکل <code>(n, 5)</code> شامل <code>degree</code>، <code>degree_norm</code>، <code>clustering</code>، <code>kcore</code> و <code>is_articulation</code>.</li>
+  </ul>
+  <p class="callout">
+    <strong>کنترل کیفیت دیتاست:</strong> صفر مقدار <code>NaN</code>/<code>Inf</code>، همه‌ی <span class="math">λ<sub>2</sub> &gt; 0</span> پس از استخراج بزرگترین مؤلفه‌ی همبند (LCC)، صدق دقیق نامساوی‌های کران روی تمام ۶٬۷۵۰ گراف و دامنه‌ی <span class="math">λ<sub>2</sub></span> از <code>0.00009</code> (<code>Bottleneck</code>) تا <code>74.94232</code> (<code>ER</code>) — حدود ۶ مرتبه‌ی بزرگی.
+  </p>
+
+  <figure>
+    <img src="figures/step3_lambda2_distribution.png" alt="Distribution of lambda2 across 9 families" />
+    <figcaption><strong>شکل ۱:</strong> توزیع لگاریتمی <span class="math">λ<sub>2</sub></span> به تفکیک ۹ خانواده روی مجموعه‌ی اصلی (۶٬۳۰۰ گراف) و مقایسه‌ی میانه‌ی <code>main</code> با <code>test_large</code>.</figcaption>
+  </figure>
+
+  <h2><span class="sec-num">۴</span> مدل‌ها، تبدیل هدف و پس‌پردازش با کران‌ها</h2>
+  <ul>
+    <li><strong>رویکرد ۱ (جدولی):</strong> پنج مدل <code>DummyMean</code>، <code>Ridge</code> (با <code>StandardScaler</code>)، <code>RandomForest</code>، <code>XGBoost</code> [7] (با توقف زودهنگام روی <code>val</code>) و <code>MLP</code> سبک (با <code>StandardScaler</code> و <code>early_stopping=True</code>) منحصراً روی <code>val</code> تنظیم شدند تا هیچ نشتی از <code>test</code> یا <code>test_large</code> رخ ندهد.</li>
+    <li><strong>تبدیل هدف (Target Transform):</strong> هر مدل اصلی با دو هدف <code>log_lambda2</code> (<span class="math"><em>z</em> = ln(λ<sub>2</sub>)</span>) و <code>ratio_delta</code> (<span class="math"><em>r</em> = λ<sub>2</sub> / <em>δ</em></span>) مقایسه شد.</li>
+    <li><strong>پس‌پردازش Bound Clipping:</strong> خروجی‌ها در بازه‌ی معتبر <span class="math">[4 / (2<em>n</em> · <em>r&#770;</em>), <em>nδ</em> / (<em>n</em>−1)]</span> برش داده شدند.</li>
+    <li><strong>رویکرد ۲ (GNN):</strong> معماری <code>GINVirtualNodeRegressor</code> [9] با ۵ لایه‌ی <code>GINConv</code>، اتصال باقیمانده، <code>LayerNorm</code>، <strong>گره مجازی</strong> (برای کاهش over-squashing) و <strong>تجمیع سراسری <code>mean + max</code></strong> روی دقیقاً همان تقسیم‌ها با تابع زیان <code>HuberLoss(delta=1.0)</code> و هدف <code>log_lambda2</code> روی Google Colab (GPU) آموزش داده شد (ویژگی‌های شمارشی <code>degree</code> و <code>kcore</code> با <code>log1p</code> و سپس همه با آمار <code>train</code> استاندارد شدند).</li>
+  </ul>
+
+  <div class="page-break"></div>
+
+  <h2><span class="sec-num">۵</span> نتایج آزمایش‌ها و تحلیل</h2>
+
+  <h3>۵.۱. خط مبناهای غیرML (گام ۳)</h3>
+  <table>
+    <thead>
+      <tr><th>مجموعه</th><th>خط مبنا</th><th>MAE</th><th>RMSE</th><th>R²</th><th>MAPE (%)</th><th>MdAPE (%)</th><th>Spearman</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>test</code></td><td class="label-col">کران بالای فیدلر</td><td class="num-cell">2.7692</td><td class="num-cell">3.9557</td><td class="num-cell">0.4221</td><td class="num-cell">9,685.12%</td><td class="num-cell">454.48%</td><td class="num-cell">0.8080</td></tr>
+      <tr><td><code>test</code></td><td class="label-col">کران پایین موهار (diam تقریب)</td><td class="num-cell">2.2658</td><td class="num-cell">5.6721</td><td class="num-cell">-0.1883</td><td class="num-cell">89.63%</td><td class="num-cell">98.33%</td><td class="num-cell">0.7480</td></tr>
+      <tr><td><code>test</code></td><td class="label-col">میانگین هندسی دو کران</td><td class="num-cell">2.1270</td><td class="num-cell">5.5267</td><td class="num-cell">-0.1282</td><td class="num-cell">266.93%</td><td class="num-cell">90.19%</td><td class="num-cell">0.8735</td></tr>
+      <tr><td><code>test</code> (Regular)</td><td class="label-col">تقریب <span class="math"><em>d</em> − 2√(<em>d</em>−1)</span></td><td class="num-cell">0.6417</td><td class="num-cell">1.0352</td><td class="num-cell">0.9073</td><td class="num-cell">16.49%</td><td class="num-cell">14.04%</td><td class="num-cell">0.9890</td></tr>
+      <tr><td><code>test_large</code></td><td class="label-col">کران بالای فیدلر</td><td class="num-cell">4.1175</td><td class="num-cell">9.1041</td><td class="num-cell">-0.2197</td><td class="num-cell">72,921.81%</td><td class="num-cell">802.15%</td><td class="num-cell">0.8233</td></tr>
+      <tr><td><code>test_large</code> (Regular)</td><td class="label-col">تقریب <span class="math"><em>d</em> − 2√(<em>d</em>−1)</span></td><td class="num-cell">0.1365</td><td class="num-cell">0.1908</td><td class="num-cell">0.9956</td><td class="num-cell">5.81%</td><td class="num-cell">4.90%</td><td class="num-cell">0.9934</td></tr>
+    </tbody>
+  </table>
+
+  <figure>
+    <img src="figures/step3_classical_bounds_looseness.png" alt="Classical bounds looseness" />
+    <figcaption><strong>شکل ۲:</strong> شل‌بودن شدید کران فیدلر در <code>Bottleneck</code> (MAPE=48,229%، نسبت میانه‌ی 166.8x) و <code>Tree</code> (28,005%، 214.1x) و فاصله‌ی زیاد کران موهار در گراف‌های چگال.</figcaption>
+  </figure>
+
+  <h3>۵.۲. مقایسه‌ی مدل‌های رویکرد ۱، تبدیل هدف و برش کران (گام ۴)</h3>
+  <p>
+    هدف <code>log_lambda2</code> در تمام مدل‌ها خطای نسبی چندمرتبه‌ای را به‌شدت کاهش داد (در <code>XGBoost</code> کاهش <code>MAPE</code> از 15.09% به 10.66% و در <code>MLP</code> از 53.32% به 10.19%). در مقابل، <code>ratio_delta</code> در تعمیم اندازه (<code>test_large</code>) برای مدل‌های درختی خطای مطلق و <em>R</em><sup>2</sup> بالاتری داشت (<code>XGBoost ratio_delta</code>: <code>MAE=0.3304, R²=0.9902</code>). پس‌پردازش Bound Clipping نیز در مدل‌های پارامتریک اثر نجات‌بخش داشت: در <code>Ridge</code> روی <code>test</code> مقدار <em>R</em><sup>2</sup> را از <code>-0.3580</code> به <strong><code>0.9764</code></strong> رساند و در <code>MLP</code> روی <code>test_large</code> مقدار <code>MAE</code> را از <code>16.5604</code> به <code>1.1901</code> و <em>R</em><sup>2</sup> را از <code>-234.8868</code> به <code>0.3127</code> مهار کرد.
+  </p>
+
+  <figure>
+    <img src="figures/step4_target_and_clipping.png" alt="Target transform and bound clipping" />
+    <figcaption><strong>شکل ۳:</strong> مقایسه‌ی دو تبدیل هدف (<code>log_lambda2</code> در برابر <code>ratio_delta</code>) و اثر پس‌پردازش برش کران روی مجموعه‌ی <code>test</code>.</figcaption>
+  </figure>
+
+  <h3>۵.۳. ارزیابی ۵ بذری (<code>seeds = 42..46</code>)، <code>test_large</code> و <code>LOFO</code></h3>
+  <table>
+    <thead>
+      <tr><th>مجموعه</th><th>مدل (تبدیل هدف)</th><th>MAE (mean ± std)</th><th>R² (mean ± std)</th><th>MAPE % (mean ± std)</th><th>Spearman (mean ± std)</th></tr>
+    </thead>
+    <tbody>
+      <tr class="highlight-row"><td><code>test</code></td><td class="label-col"><code>MLP (log_lambda2)</code></td><td class="num-cell">0.1391 ± 0.0210</td><td class="num-cell">0.9944 ± 0.0050</td><td class="num-cell">10.19% ± 0.37%</td><td class="num-cell">0.9980 ± 0.0002</td></tr>
+      <tr><td><code>test</code></td><td class="label-col"><code>XGBoost (log_lambda2)</code></td><td class="num-cell">0.1294 ± 0.0061</td><td class="num-cell">0.9961 ± 0.0014</td><td class="num-cell">10.64% ± 0.10%</td><td class="num-cell">0.9978 ± 0.0001</td></tr>
+      <tr><td><code>test</code></td><td class="label-col"><code>RandomForest (log_lambda2)</code></td><td class="num-cell">0.1171 ± 0.0018</td><td class="num-cell">0.9972 ± 0.0002</td><td class="num-cell">10.87% ± 0.06%</td><td class="num-cell">0.9977 ± 0.0000</td></tr>
+      <tr><td><code>test</code></td><td class="label-col"><code>XGBoost (ratio_delta)</code></td><td class="num-cell">0.1099 ± 0.0012</td><td class="num-cell">0.9981 ± 0.0001</td><td class="num-cell">15.57% ± 0.43%</td><td class="num-cell">0.9967 ± 0.0001</td></tr>
+      <tr><td><code>test</code></td><td class="label-col"><code>Ridge (log_lambda2)</code></td><td class="num-cell">0.3741 ± 0.0000</td><td class="num-cell">0.9764 ± 0.0000</td><td class="num-cell">28.20% ± 0.00%</td><td class="num-cell">0.9894 ± 0.0000</td></tr>
+      <tr class="highlight-row"><td><code>test_large</code></td><td class="label-col"><code>XGBoost (log_lambda2)</code></td><td class="num-cell">0.5747 ± 0.0525</td><td class="num-cell">0.9292 ± 0.0216</td><td class="num-cell">40.79% ± 0.97%</td><td class="num-cell">0.9933 ± 0.0003</td></tr>
+      <tr><td><code>test_large</code></td><td class="label-col"><code>XGBoost (ratio_delta)</code></td><td class="num-cell">0.3512 ± 0.0165</td><td class="num-cell">0.9878 ± 0.0017</td><td class="num-cell">93.30% ± 13.01%</td><td class="num-cell">0.9892 ± 0.0005</td></tr>
+      <tr><td><code>test_large</code></td><td class="label-col"><code>RandomForest (ratio_delta)</code></td><td class="num-cell">0.2956 ± 0.0114</td><td class="num-cell">0.9884 ± 0.0016</td><td class="num-cell">63.60% ± 0.88%</td><td class="num-cell">0.9924 ± 0.0002</td></tr>
+      <tr><td><code>test_large</code></td><td class="label-col"><code>MLP (log_lambda2)</code></td><td class="num-cell">0.8487 ± 0.3022</td><td class="num-cell">0.6876 ± 0.3278</td><td class="num-cell">37.48% ± 7.40%</td><td class="num-cell">0.9889 ± 0.0015</td></tr>
+    </tbody>
+  </table>
+  <p>
+    در آزمون تعمیم به خانواده‌ی دیده‌نشده (<strong>LOFO</strong>)، <code>XGBoost (log_lambda2)</code> روی ۸ خانواده از ۹ خانواده دقت و رتبه‌بندی قوی حفظ کرد (<code>Random_Regular</code>: 9.64%، <code>BA</code>: 14.82%، <code>ER</code>: 16.39%، <code>WS</code>: 17.69%، <code>Tree</code>: 22.11%، <code>RGG</code>: 22.66%، <code>Grid</code>: 27.19%، <code>SBM</code>: 51.64%) و تنها در <code>Bottleneck</code> خطای نسبی به 252.88% رسید (با <code>Spearman=0.9535</code> و همچنان ~۲۰۰ برابر بهتر از کران فیدلر).
+  </p>
+
+  <h3>۵.۴. ارزیابی روی ۱۰ شبکه‌ی واقعی همبند</h3>
+  <table>
+    <thead>
+      <tr><th>پیش‌بینی‌کننده</th><th>MAE</th><th>RMSE</th><th>R²</th><th>MAPE (%)</th><th>MdAPE (%)</th><th>Spearman</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="label-col">کران بالای فیدلر</td><td class="num-cell">1.2826</td><td class="num-cell">1.9710</td><td class="num-cell">-21.4695</td><td class="num-cell">879.91%</td><td class="num-cell">296.86%</td><td class="num-cell">0.5030</td></tr>
+      <tr><td class="label-col">کران پایین موهار</td><td class="num-cell">0.5315</td><td class="num-cell">0.6748</td><td class="num-cell">-1.6337</td><td class="num-cell">95.88%</td><td class="num-cell">96.28%</td><td class="num-cell">0.2970</td></tr>
+      <tr><td class="label-col"><code>Ridge (log_lambda2)</code></td><td class="num-cell">0.1892</td><td class="num-cell">0.2514</td><td class="num-cell">0.6346</td><td class="num-cell">89.13%</td><td class="num-cell">34.43%</td><td class="num-cell">0.8909</td></tr>
+      <tr><td class="label-col"><code>RandomForest (log_lambda2)</code></td><td class="num-cell">0.1063</td><td class="num-cell">0.1616</td><td class="num-cell">0.8490</td><td class="num-cell">22.51%</td><td class="num-cell">21.48%</td><td class="num-cell">0.8667</td></tr>
+      <tr><td class="label-col"><code>XGBoost (log_lambda2)</code></td><td class="num-cell">0.1275</td><td class="num-cell">0.1741</td><td class="num-cell">0.8247</td><td class="num-cell">21.84%</td><td class="num-cell">20.48%</td><td class="num-cell">0.8909</td></tr>
+      <tr class="highlight-row"><td class="label-col"><code>MLP (log_lambda2)</code></td><td class="num-cell">0.0859</td><td class="num-cell">0.1141</td><td class="num-cell">0.9246</td><td class="num-cell">17.14%</td><td class="num-cell">12.93%</td><td class="num-cell">0.9879</td></tr>
+    </tbody>
+  </table>
+  <p>
+    در شبکه‌ی هم‌تألیفی و گلوگاه‌دار <strong><code>NetScience_LCC</code></strong> (<em>n</em>=379، خارج از بازه‌ی آموزش)، مقدار واقعی <code>0.0152</code> با خطای فقط <strong><code>2.12%</code></strong> توسط <code>XGBoost</code> (<code>0.0149</code>) و <code>10.13%</code> توسط <code>MLP</code> (<code>0.0167</code>) پیش‌بینی شد (در برابر کران فیدلر <code>1.0026</code>).
+  </p>
+
+  <figure>
+    <img src="figures/step5_generalization_summary.png" alt="Generalization summary" />
+    <figcaption><strong>شکل ۴:</strong> چپ: مقایسه‌ی <code>MAPE</code> مدل <code>XGBoost</code> بین <code>test</code>، <code>test_large</code> و <code>LOFO</code> به تفکیک ۹ خانواده. راست: پیش‌بینی روی ۱۰ شبکه‌ی واقعی همبند در مقیاس <code>log-log</code>.</figcaption>
+  </figure>
+
+  <h3>۵.۵. بنچمارک شتاب‌دهی زمانی (تا <em>n</em> = 3000)</h3>
+  <p>
+    در میانگین روی سه توپولوژی <code>BA_m4</code>، <code>WS_k8</code> و <code>ER_sparse</code>، زمان استنتاج صرف <code>XGBoost</code> ثابت و حدود <strong>2.3–2.8 میلی‌ثانیه</strong> است. به‌علت سربار پایتون خالص در NetworkX نقطه‌ی تلاقی در بازه‌ی <strong><em>n</em>=1000–2000</strong> رخ می‌دهد: در <strong><em>n</em>=2000</strong> زمان کل ML برابر <code>1.1619s</code> و سریع‌تر از هر سه حل‌گر است و در <strong><em>n</em>=3000</strong> به <code>2.1344s</code> می‌رسد (شتاب میانگین <strong><code>1.99×</code></strong> در برابر <code>eigvalsh</code>، <strong><code>1.59×</code></strong> در برابر <code>eigsh</code> و <strong><code>1.31×</code></strong> در برابر <code>tracemin_lu</code>).
+  </p>
+  <figure>
+    <img src="figures/step5_speedup_benchmark.png" alt="Speedup benchmark" />
+    <figcaption><strong>شکل ۵:</strong> مقیاس‌پذیری لگاریتمی زمان اجرا و نسبت شتاب‌دهی کل (استخراج ویژگی + پیش‌بینی <code>XGBoost</code>) در برابر حل‌گرهای طیفی تا <em>n</em>=3000.</figcaption>
+  </figure>
+
+  <div class="page-break"></div>
+
+  <h3>۵.۶. تفسیرپذیری با SHAP، آزمایش حذفی و تحلیل خطا (گام ۶)</h3>
+  <p>
+    تحلیل TreeSHAP [8] روی <code>XGBoost (log_lambda2)</code> نشان می‌دهد که <strong>بیش از ۹۶٪ سهم اهمیت</strong> به ویژگی‌های ساختاری و گلوگاه‌محور تعلق دارد (<code>BFS Distance: 39.18%</code>، <code>Approx Betweenness: 28.71%</code>، <code>Local &amp; Resilience: 15.31%</code>، <code>Louvain Community: 7.36%</code> و <code>Classical Bounds: 5.56%</code> در برابر <code>Basic &amp; Degree: 3.89%</code>). پنج ویژگی برتر دقیقاً هم‌جهت با نظریه گراف هستند: <code>approx_diameter</code> (همبستگی <code>-0.9917</code>)، <code>approx_edge_betweenness_max</code> (<code>-0.9871</code>)، <code>approx_avg_shortest_path</code> (<code>-0.9827</code>)، <code>n_articulation_points</code> (<code>-0.7456</code>) و <code>louvain_min_conductance</code> (<strong><code>+0.9487</code></strong>).
+  </p>
+  <div class="two-col-figs">
+    <figure>
+      <img src="figures/step6_shap_importance.png" alt="SHAP importance" />
+      <figcaption><strong>شکل ۶الف:</strong> ۱۵ ویژگی برتر و سهم گروه‌های نظری در TreeSHAP.</figcaption>
+    </figure>
+    <figure>
+      <img src="figures/step6_shap_beeswarm.png" alt="SHAP beeswarm" />
+      <figcaption><strong>شکل ۶ب:</strong> نمودار Beeswarm جهت اثر هر ویژگی روی <span class="math">ln(λ<sub>2</sub>)</span>.</figcaption>
+    </figure>
+  </div>
+
+  <figure>
+    <img src="figures/step6_ablation_impact.png" alt="Ablation impact" />
+    <figcaption><strong>شکل ۷:</strong> آزمایش حذفی: حذف ویژگی‌های Louvain و بینیت تقریبی خطای کل را از 10.66% به 13.74% می‌رساند و در <code>SBM</code> تقریباً <strong>دو برابر</strong> می‌کند (20.54% به 37.92%). با نگه‌داشتن صرفاً آمار درجه، خطای <code>SBM</code> به 297.00% می‌رسد.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="figures/step6_error_analysis_loglog.png" alt="Error analysis log-log" />
+    <figcaption><strong>شکل ۸:</strong> چپ: نمودار <code>log-log</code> پیش‌بینی در برابر واقعی به تفکیک ۹ خانواده همراه با ۵ بدترین خطا. راست: تخت‌بودن میانه‌ی خطا (~۷٪) در کل بازه‌ی <code>test</code> و رشد ملایم در <code>test_large</code>.</figcaption>
+  </figure>
+
+  <p class="callout warn">
+    <strong>یافته‌ی کلیدی تحلیل ۵ بدترین خطای نسبی:</strong> سه گراف اول (<code>graph_id</code>های <code>6143</code>، <code>6084</code>، <code>5898</code> با خطای 140%–198%) همگی گراف‌های <code>Lollipop</code> با خوشه‌ی بسیار چگال و دم باریک (<code>n_bridges = 5..16</code>) هستند. در این گراف‌ها <strong>محدودیت تفکیک‌پذیری مدولاریتی Louvain</strong> [6] باعث ادغام کل خوشه و دم در یک جامعه شده و برش جایگزین <code>BFS[:n//2]</code> از میان خوشه رد می‌شود (<code>louvain_min_conductance = 0.80–0.90</code>). دو مورد بعدی (<code>3187</code> و <code>3351</code>) شبکه‌های <code>SBM</code> بدون پل با رسانایی بسیار پایین (<code>0.030–0.058</code>) هستند.
+  </p>
+
+  <h3>۵.۷. مقایسه‌ی رویکرد ۲ (<code>GIN + Virtual Node</code>) با رویکرد ۱ (<code>XGBoost</code>)</h3>
+  <table>
+    <thead>
+      <tr><th>مجموعه</th><th>مدل</th><th>MAE</th><th>RMSE</th><th>R²</th><th>MAPE (%)</th><th>MdAPE (%)</th><th>Spearman</th><th><code>log_rmse</code></th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>val</code></td><td class="label-col"><code>GIN+VN (log_lambda2)</code></td><td class="num-cell">0.2687</td><td class="num-cell">0.9279</td><td class="num-cell">0.9620</td><td class="num-cell">17.31%</td><td class="num-cell">10.53%</td><td class="num-cell">0.9955</td><td class="num-cell">0.2333</td></tr>
+      <tr class="highlight-row"><td><code>val</code></td><td class="label-col"><code>XGBoost (log_lambda2)</code></td><td class="num-cell">0.1261</td><td class="num-cell">0.3364</td><td class="num-cell">0.9950</td><td class="num-cell">10.54%</td><td class="num-cell">6.66%</td><td class="num-cell">0.9977</td><td class="num-cell">0.1478</td></tr>
+      <tr><td><code>test</code></td><td class="label-col"><code>GIN+VN (log_lambda2)</code></td><td class="num-cell">0.2899</td><td class="num-cell">0.9726</td><td class="num-cell">0.9651</td><td class="num-cell">14.72%</td><td class="num-cell">10.19%</td><td class="num-cell">0.9966</td><td class="num-cell">0.2048</td></tr>
+      <tr class="highlight-row"><td><code>test</code></td><td class="label-col"><code>XGBoost (log_lambda2)</code></td><td class="num-cell">0.1356</td><td class="num-cell">0.3834</td><td class="num-cell">0.9946</td><td class="num-cell">10.66%</td><td class="num-cell">6.99%</td><td class="num-cell">0.9978</td><td class="num-cell">0.1503</td></tr>
+      <tr><td><code>test_large</code></td><td class="label-col"><code>GIN+VN (log_lambda2)</code></td><td class="num-cell">0.9313</td><td class="num-cell">3.5951</td><td class="num-cell">0.8098</td><td class="num-cell">47.60%</td><td class="num-cell">21.27%</td><td class="num-cell">0.9859</td><td class="num-cell">0.5617</td></tr>
+      <tr class="highlight-row"><td><code>test_large</code></td><td class="label-col"><code>XGBoost (log_lambda2)</code></td><td class="num-cell">0.6367</td><td class="num-cell">2.5635</td><td class="num-cell">0.9033</td><td class="num-cell">41.53%</td><td class="num-cell">19.67%</td><td class="num-cell">0.9934</td><td class="num-cell">0.4654</td></tr>
+    </tbody>
+  </table>
+  <p>
+    زمان استنتاج دسته‌ای <code>GIN+VN</code> روی GPU در Colab برابر <strong><code>0.157 ms/graph</code></strong> (<code>test</code>) و <strong><code>0.619 ms/graph</code></strong> (<code>test_large</code>) بود (صرفاً forward pass، بدون استخراج ۵ ویژگی رأسی). در سطح خانواده، <code>XGBoost</code> روی <strong>۸ خانواده از ۹ خانواده</strong> برتر است (به‌ویژه <code>SBM</code>: 20.54% در برابر 31.73%، <code>Tree</code>: 8.09% در برابر 14.91%، و <code>Grid</code>: 11.19% در برابر 19.99%)، اما <strong><code>GIN+VN</code> به‌طور معناداری در <code>Bottleneck</code> بهتر است</strong> (<code>test MAPE</code>: <strong>11.11%</strong> در برابر 15.71% و <code>log_rmse</code>: <strong>0.1386</strong> در برابر 0.2193؛ <code>test_large</code>: 116.70% در برابر 135.67%) زیرا مستقیماً از <code>is_articulation</code> و توپولوژی خوشه-دم استفاده می‌کند و فریب محدودیت تفکیک‌پذیری مدولاریتی Louvain را نمی‌خورد.
+  </p>
+
+  <figure>
+    <img src="figures/step7_gnn_vs_xgboost.png" alt="GNN vs XGBoost comparison" />
+    <figcaption><strong>شکل ۹:</strong> مقایسه‌ی مستقیم رویکرد ۲ (<code>GIN+VN</code>) با رویکرد ۱ (مدل‌های جدولی) در کل مجموعه‌ها و به تفکیک ۹ خانواده روی <code>test</code>.</figcaption>
+  </figure>
+
+  <h2><span class="sec-num">۶</span> محدودیت‌ها و کارهای آینده</h2>
+  <ul>
+    <li><strong>محدودیت تفکیک‌پذیری مدولاریتی Louvain در <code>Lollipop</code>:</strong> جایگزینی برش نیمه‌بخش تک‌جامعه با جاروب چند برش غیرطیفی از رأس‌های حاشیه‌ای یا الگوریتم‌های بدون محدودیت تفکیک‌پذیری [6].</li>
+    <li><strong>برون‌یابی درختی روی گراف‌های بسیار بزرگ:</strong> آزمایش هدف ترکیبی <span class="math">ln(λ<sub>2</sub> / <em>δ</em>)</span> برای حفظ همزمان دقت خطی (<em>R</em><sup>2</sup>) و دقت نسبی (<code>MAPE</code>).</li>
+    <li><strong>کاهش سربار پایتون خالص:</strong> پیاده‌سازی استخراج ویژگی‌ها با کتابخانه‌های C/C++ (مثل <code>igraph</code> یا <code>NetworKit</code>) برای انتقال نقطه‌ی تلاقی شتاب‌دهی به پایین‌تر از <em>n</em>=1000.</li>
+    <li><strong>مدل هیبرید و ضریب رایله:</strong> ترکیب <code>GIN+VN</code> با ویژگی‌های سراسری قطر/رسانایی، و یادگیری تقریب بردار فیدلر برای اخذ کران بالای ریاضی معتبر از ضریب رایله (<span class="math"><em>x<sup>T</sup>Lx</em> / <em>x<sup>T</sup>x</em></span> برای <span class="math"><em>x</em> ⊥ <strong>1</strong></span>).</li>
+  </ul>
+
+  <h2><span class="sec-num">۷</span> مخزن کد، تکرارپذیری و مراجع</h2>
+  <p>
+    مخزن شامل ماژول‌های مشترک <code>src/</code>، ۱۵ تست واحد تأییدشده (<code>Ran 15 tests in 9.279s, OK</code>)، اسکریپت‌های <code>build_dataset.py</code>، <code>eda_baselines.py</code>، <code>train_tabular.py</code>، <code>eval_multidim.py</code>، <code>eval_speedup.py</code>، <code>analyze_shap_and_errors.py</code>، <code>train_gnn.py</code>، نوت‌بوک <code>colab_train_gnn.ipynb</code> و <code>compare_gnn_vs_tabular.py</code> به‌همراه <code>README.md</code> و <code>SEED = 42</code> است. فایل‌های باینری حجیم (<code>data/graphs_gnn.pkl</code> و <code>models/*.pkl</code>) در <code>.gitignore</code> قرار دارند.
+  </p>
+
+  <ol class="ref-list">
+    <li>Fiedler, M. (1973). <em>Algebraic connectivity of graphs</em>. Czechoslovak Mathematical Journal, 23(98)(2), 298–305. DOI: 10.21136/CMJ.1973.101168</li>
+    <li>Mohar, B. (1991). <em>The Laplacian spectrum of graphs</em>. Graph Theory, Combinatorics, and Applications, Vol. 2, Wiley, pp. 871–898. (Related survey: Mohar, B. 1992, Discrete Mathematics 109, DOI: 10.1016/0012-365X(92)90286-N)</li>
+    <li>de Abreu, N. M. M. (2007). <em>Old and new results on algebraic connectivity of graphs</em>. Linear Algebra and its Applications, 423(1), 53–73. DOI: 10.1016/j.laa.2006.08.017</li>
+    <li>Friedman, J. (2008). <em>A Proof of Alon's Second Eigenvalue Conjecture and Related Problems</em>. Memoirs of the AMS, 195(910). DOI: 10.1090/memo/0910</li>
+    <li>Blondel, V. D., Guillaume, J.-L., Lambiotte, R., &amp; Lefebvre, E. (2008). <em>Fast unfolding of communities in large networks</em>. JSTAT, P10008. DOI: 10.1088/1742-5468/2008/10/P10008</li>
+    <li>Fortunato, S., &amp; Barthélemy, M. (2007). <em>Resolution limit in community detection</em>. PNAS, 104(1), 36–41. DOI: 10.1073/pnas.0605965104</li>
+    <li>Chen, T., &amp; Guestrin, C. (2016). <em>XGBoost: A Scalable Tree Boosting System</em>. KDD '16. DOI: 10.1145/2939672.2939785</li>
+    <li>Lundberg, S. M., &amp; Lee, S.-I. (2017). <em>A Unified Approach to Interpreting Model Predictions</em>. NeurIPS 2017. DOI: 10.48550/arXiv.1705.07874</li>
+    <li>Xu, K., Hu, W., Leskovec, J., &amp; Jegelka, S. (2019). <em>How Powerful are Graph Neural Networks?</em> ICLR 2019. DOI: 10.48550/arXiv.1810.00826</li>
+  </ol>
+
+  <footer class="footer-note">
+    تهیه‌شده به‌صورت خودکفا و آفلاین از نتایج واقعی آزمایش‌های مخزن (<code>SEED = 42</code>) — همه‌ی جداول و نمودارها مستقیماً با فایل‌های <code>results/</code> و <code>figures/</code> منطبق‌اند.
+  </footer>
+
+</div>
+</body>
+</html>

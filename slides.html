@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اسلایدهای دفاع: تخمین بدون طیف همبندی جبری گراف (λ₂)</title>
+  <style>
+    :root {
+      --navy: #142b47;
+      --blue: #2b6cb0;
+      --purple: #6b46c1;
+      --green: #276749;
+      --orange: #c05621;
+      --soft: #ebf4ff;
+      --bg: #f1f5f9;
+      --text: #1a202c;
+      --muted: #4a5568;
+      --border: #cbd5e0;
+    }
+
+    @page {
+      size: 297mm 167mm;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Vazirmatn", "IRANSans", "Segoe UI", "Tahoma", "Arial", sans-serif;
+      background: #0f172a;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .slide {
+      display: none;
+      width: min(96vw, 1280px);
+      aspect-ratio: 16 / 9;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      padding: 36px 46px 32px 46px;
+      position: relative;
+      overflow: hidden;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide.title-slide {
+      background: linear-gradient(135deg, #0f2944 0%, #1e4e8c 65%, #2b6cb0 100%);
+      color: #ffffff;
+      justify-content: center;
+      text-align: center;
+      padding: 48px 64px;
+    }
+
+    .slide.title-slide .kicker {
+      display: inline-block;
+      align-self: center;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 5px 18px;
+      border-radius: 999px;
+      font-size: 13pt;
+      margin-bottom: 20px;
+    }
+
+    .slide.title-slide h1 {
+      font-size: 30pt;
+      margin: 0 0 14px 0;
+      line-height: 1.4;
+      color: #ffffff;
+    }
+
+    .slide.title-slide .sub {
+      font-size: 15pt;
+      color: #dbeafe;
+      margin-bottom: 28px;
+    }
+
+    .slide.title-slide .meta {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      font-size: 11.5pt;
+      color: #e2e8f0;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      padding-top: 18px;
+    }
+
+    .slide-header {
+      border-bottom: 3px solid var(--soft);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .slide-header h2 {
+      font-size: 21pt;
+      color: var(--navy);
+      margin: 0;
+    }
+
+    .slide-header .tag {
+      font-size: 10pt;
+      background: var(--soft);
+      color: var(--blue);
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .cols-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      align-items: center;
+      height: 100%;
+    }
+
+    .cols-2-wide {
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 20px;
+      align-items: center;
+      height: 100%;
+    }
+
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .card-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-right: 5px solid var(--blue);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .card.green { border-right-color: var(--green); }
+    .card.purple { border-right-color: var(--purple); }
+    .card.orange { border-right-color: var(--orange); }
+
+    .card h3 {
+      margin: 0 0 6px 0;
+      font-size: 13pt;
+      color: var(--navy);
+    }
+
+    .card p, .card li {
+      font-size: 10.8pt;
+      line-height: 1.58;
+      margin: 0;
+    }
+
+    .big-num {
+      font-size: 24pt;
+      font-weight: 700;
+      color: var(--navy);
+      direction: ltr;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    ul.bullets {
+      margin: 0;
+      padding-right: 22px;
+      font-size: 11.8pt;
+      line-height: 1.72;
+    }
+
+    ul.bullets li {
+      margin-bottom: 7px;
+    }
+
+    .math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      direction: ltr;
+      unicode-bidi: isolate;
+      white-space: nowrap;
+    }
+
+    code {
+      font-family: "Consolas", monospace;
+      font-size: 9.8pt;
+      background: #edf2f7;
+      color: var(--navy);
+      padding: 1px 6px;
+      border-radius: 4px;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .fig-wrap {
+      text-align: center;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+      max-height: 100%;
+    }
+
+    .fig-wrap img {
+      max-width: 100%;
+      max-height: 390px;
+      width: auto;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .fig-wrap.tall img {
+      max-height: 410px;
+    }
+
+    .fig-cap {
+      font-size: 9pt;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.2pt;
+    }
+
+    thead th {
+      background: var(--navy);
+      color: #fff;
+      padding: 7px 6px;
+      border: 1px solid var(--navy);
+      text-align: center;
+    }
+
+    tbody td {
+      padding: 6px 6px;
+      border: 1px solid #cbd5e0;
+      text-align: center;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    tbody td.rtl {
+      direction: rtl;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    tbody tr.win {
+      background: #e6fffa;
+      font-weight: 700;
+    }
+
+    .slide-footer {
+      position: absolute;
+      bottom: 10px;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.8pt;
+      color: #718096;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 5px;
+    }
+
+    .title-slide .slide-footer {
+      color: rgba(255, 255, 255, 0.72);
+      border-top-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .nav-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 10pt;
+      backdrop-filter: blur(6px);
+      z-index: 99;
+    }
+
+    .nav-bar button {
+      background: #2b6cb0;
+      color: #fff;
+      border: none;
+      padding: 4px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 9.5pt;
+    }
+
+    .nav-bar button:hover {
+      background: #3182ce;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+      .deck {
+        display: block;
+        width: auto;
+        height: auto;
+        padding: 0;
+      }
+      .slide {
+        display: flex !important;
+        width: 297mm;
+        height: 167mm;
+        border-radius: 0;
+        box-shadow: none;
+        aspect-ratio: auto;
+        page-break-after: always;
+        break-after: page;
+        padding: 28px 40px 28px 40px;
+      }
+      .slide:last-of-type {
+        page-break-after: auto;
+      }
+      .nav-bar {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- Slide 1: Title -->
+  <section class="slide title-slide active">
+    <div class="kicker">ارائه‌ی دفاع پروژه‌ی نظریه گراف و یادگیری ماشین</div>
+    <h1>تخمین بدون طیف همبندی جبری گراف (<span class="math">λ<sub>2</sub></span>)</h1>
+    <div class="sub">رویکرد ۱ (یادگیری ماشین جدولی با ویژگی‌های سریع نظریه گراف) و رویکرد ۲ (<code>GIN + Virtual Node</code>)</div>
+    <div class="meta">
+      <span>لاپلاسین ترکیبیاتی: <span class="math"><em>L</em> = <em>D</em> − <em>A</em></span></span>
+      <span>•</span>
+      <span>۶٬۷۵۰ گراف همبند و غیرهم‌ریخت (۹ خانواده)</span>
+      <span>•</span>
+      <span><code>SEED = 42</code> | ۱۵ تست واحد پاس‌شده</span>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۱ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 2: Motivation & Contract -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>مسئله، انگیزه و قرارداد «بدون طیف»</h2>
+      <span class="tag">گام ۱</span>
+    </div>
+    <div class="slide-body">
+      <div class="card-grid-3">
+        <div class="card">
+          <h3>چرا همبندی جبری (<span class="math">λ<sub>2</sub></span>)؟</h3>
+          <p>مقدار ویژه‌ی دوم ماتریس لاپلاسین (<span class="math"><em>L</em> = <em>D</em> − <em>A</em></span>) پایداری شبکه، سرعت همگرایی توافق، اختلاط ولگشت و کیفیت برش گراف را کنترل می‌کند.</p>
+        </div>
+        <div class="card orange">
+          <h3>چالش محاسباتی و نظری</h3>
+          <p>حل چگال طیفی هزینه‌ی <span class="math"><em>O</em>(<em>n</em><sup>3</sup>)</span> دارد و حل‌گرهای تُنُک در گلوگاه‌ها کند می‌شوند. کران‌های تحلیلی هم تا ده‌ها هزار درصد خطا دارند.</p>
+        </div>
+        <div class="card green">
+          <h3>معنای دقیق «بدون طیف»</h3>
+          <p>محاسبه‌ی <span class="math">λ<sub>2</sub></span> <strong>فقط یک‌بار برای برچسب آموزش</strong> مجاز است؛ در زمان پیش‌بینی هیچ مقدار/بردار ویژه، رد توانی یا Laplacian PE استفاده نمی‌شود.</p>
+        </div>
+      </div>
+      <div class="card purple" style="margin-top: 8px;">
+        <h3>اعتبارسنجی نظری تابع برچسب‌گذاری (<code>tests/test_spectral.py</code>)</h3>
+        <p>توافق دقیق حل‌گرهای <code>eigvalsh</code>، <code>eigsh</code> (shift-invert با <code>sigma=-1e-7</code>) و <code>tracemin_lu</code> روی ۴ خانواده‌ی تحلیلی تأیید شد:
+          گراف کامل <span class="math"><em>K<sub>n</sub></em>: <em>n</em></span> &nbsp;|&nbsp;
+          مسیر <span class="math"><em>P<sub>n</sub></em>: 2(1−cos(π/<em>n</em>))</span> &nbsp;|&nbsp;
+          دور <span class="math"><em>C<sub>n</sub></em>: 2(1−cos(2π/<em>n</em>))</span> &nbsp;|&nbsp;
+          ستاره <span class="math"><em>S<sub>n</sub></em>: 1</span>
+        </p>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۲ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 3: Dataset & Features -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>طراحی دیتاست همگام و مهندسی ویژگی‌های سریع</h2>
+      <span class="tag">گام ۲</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2-wide">
+        <div>
+          <ul class="bullets">
+            <li><strong>۹ خانواده:</strong> <code>ER</code>، <code>BA</code>، <code>WS</code>، <code>Random_Regular</code>، <code>SBM</code>، <code>RGG</code>، <code>Tree</code>، <code>Grid</code> و <code>Bottleneck</code> (Barbell, Lollipop, Relaxed Caveman).</li>
+            <li><strong>حذف هم‌ریختی:</strong> فیلتر با <code>weisfeiler_lehman_graph_hash</code> (۶٬۷۵۰ هش یکتا قبل از تقسیم).</li>
+            <li><strong>تقسیم همگام در CSV و PKL:</strong> <code>train</code> (۴٬۴۱۰)، <code>val</code> (۹۴۵)، <code>test</code> (۹۴۵) در <span class="math"><em>n</em>∈[20,150]</span> و <code>test_large</code> (۴۵۰) در <span class="math"><em>n</em>∈[200,350]</span>.</li>
+            <li><strong>۳۹ ویژگی غیرطیفی خطی/شبه‌خطی:</strong> درجه (۱۲)، خوشه‌بندی/<code>k-core</code>/پل و نقطه‌ی برشی (۱۲)، ۱۵ BFS + بینیت یالی تقریبی (<code>k=15</code>) + Louvain و رسانایی (۱۱)، و کران‌های کلاسیک (۴).</li>
+          </ul>
+        </div>
+        <div class="fig-wrap">
+          <img src="figures/step3_lambda2_distribution.png" alt="Distribution of lambda2" />
+          <div class="fig-cap">دامنه‌ی ۶ مرتبه‌ی بزرگی <span class="math">λ<sub>2</sub></span>: از <code>0.00009</code> (Bottleneck) تا <code>74.94</code> (ER)</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۳ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 4: Non-ML Baselines -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>چرا کران‌های کلاسیک به‌تنهایی کافی نیستند؟</h2>
+      <span class="tag">گام ۳</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2-wide">
+        <div>
+          <table>
+            <thead>
+              <tr><th>خط مبنا (<code>test</code>)</th><th>R²</th><th>MAPE %</th><th>Spearman</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="rtl">کران فیدلر</td><td>0.4221</td><td>9,685%</td><td>0.8080</td></tr>
+              <tr><td class="rtl">کران موهار</td><td>-0.1883</td><td>89.63%</td><td>0.7480</td></tr>
+              <tr><td class="rtl">میانگین هندسی</td><td>-0.1282</td><td>266.93%</td><td>0.8735</td></tr>
+              <tr class="win"><td class="rtl">منظم <span class="math"><em>d</em>−2√(<em>d</em>−1)</span></td><td>0.9073</td><td>16.49%</td><td>0.9890</td></tr>
+            </tbody>
+          </table>
+          <ul class="bullets" style="margin-top: 14px; font-size: 10.8pt;">
+            <li>کران فیدلر در <strong>Bottleneck</strong> (خطای <strong>۴۸٬۲۲۹٪</strong>، میانه 167×) و <strong>Tree</strong> (۲۸٬۰۰۵٪، میانه 214×) به‌شدت شل است.</li>
+            <li>کران موهار در <code>ER</code> و <code>Random_Regular</code> تا <strong>۳۳۳–۴۳۵ برابر</strong> کوچک‌تر از <span class="math">λ<sub>2</sub></span> واقعی است.</li>
+            <li>تقریب <span class="math"><em>d</em>−2√(<em>d</em>−1)</span> روی <code>test_large</code> به MAPE=<strong>5.81%</strong> می‌رسد، اما فقط برای گراف منظم کاربرد دارد.</li>
+          </ul>
+        </div>
+        <div class="fig-wrap">
+          <img src="figures/step3_classical_bounds_looseness.png" alt="Classical bounds looseness" />
+          <div class="fig-cap">گراف‌های گلوگاه‌دار درست زیر خطوط افقی کران فیدلر تجمع می‌کنند</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۴ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 5: Tabular Models & Clipping -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>رویکرد ۱: مدل‌های جدولی، تبدیل هدف و برش کران</h2>
+      <span class="tag">گام ۴</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2-wide">
+        <div>
+          <table>
+            <thead>
+              <tr><th>مدل (<code>log_lambda2</code>)</th><th>MAE</th><th>R²</th><th>MAPE %</th><th>Spearman</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="rtl">DummyMean (raw)</td><td>2.2231</td><td>0.0416</td><td>9,415%</td><td>0.7647</td></tr>
+              <tr><td class="rtl">Ridge</td><td>0.3741</td><td>0.9764</td><td>28.20%</td><td>0.9894</td></tr>
+              <tr><td class="rtl">RandomForest</td><td>0.1172</td><td>0.9971</td><td>10.91%</td><td>0.9977</td></tr>
+              <tr><td class="rtl">XGBoost</td><td>0.1356</td><td>0.9946</td><td>10.66%</td><td>0.9978</td></tr>
+              <tr class="win"><td class="rtl">MLP</td><td>0.1209</td><td>0.9969</td><td>10.19%</td><td>0.9982</td></tr>
+            </tbody>
+          </table>
+          <ul class="bullets" style="margin-top: 12px; font-size: 10.6pt;">
+            <li><strong><code>log_lambda2</code></strong> بهترین دقت نسبی چندمرتبه‌ای را می‌دهد (کاهش MAPE در XGBoost از 15.09% به 10.66%).</li>
+            <li><strong><code>ratio_delta = λ₂/δ</code></strong> در <code>test_large</code> برای درخت‌ها R² بالاتر می‌دهد (XGBoost: <strong>0.9902</strong>، RF: <strong>0.9891</strong>).</li>
+            <li><strong>Bound Clipping:</strong> نجات‌دهنده‌ی مدل‌های پارامتریک — در <code>Ridge</code> (test): R² از <code>-0.36</code> به <strong>0.976</strong>؛ در <code>MLP</code> (test_large): R² از <code>-234.9</code> به <code>0.313</code>.</li>
+          </ul>
+        </div>
+        <div class="fig-wrap">
+          <img src="figures/step4_target_and_clipping.png" alt="Target transform and clipping" />
+          <div class="fig-cap">مقایسه‌ی تبدیل هدف و اثر برش کران ایمن در <span class="math">[4/(2<em>n</em>·<em>r&#770;</em>), <em>nδ</em>/(<em>n</em>−1)]</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۵ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 6: Multi-seed, LOFO & Real Graphs -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>ارزیابی چندبذری، تعمیم خانواده (LOFO) و ۱۰ شبکه‌ی واقعی</h2>
+      <span class="tag">گام ۵الف</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2-wide">
+        <div>
+          <div class="card-grid-4" style="grid-template-columns: 1fr 1fr; margin-bottom: 10px;">
+            <div class="card green">
+              <span class="big-num">17.14%</span>
+              <p>MAPE روی ۱۰ شبکه‌ی واقعی (<code>MLP</code>، Spearman=0.988)</p>
+            </div>
+            <div class="card">
+              <span class="big-num">2.12%</span>
+              <p>خطای <code>XGBoost</code> روی <code>NetScience</code> (<em>n</em>=379، λ₂=0.0152)</p>
+            </div>
+          </div>
+          <ul class="bullets" style="font-size: 10.6pt;">
+            <li><strong>پایداری ۵ بذر (<code>test</code>):</strong> XGBoost با <code>MAPE = 10.64% ± 0.10%</code> و R² = <code>0.9961 ± 0.0014</code>.</li>
+            <li><strong>پایداری روی <code>test_large</code>:</strong> XGBoost بسیار پایدارتر از MLP است (R²: <strong>0.929 ± 0.022</strong> در برابر <code>0.688 ± 0.328</code>).</li>
+            <li><strong>LOFO (خانواده‌ی دیده‌نشده):</strong> عملکرد قوی در ۸ از ۹ خانواده (9.6% در Regular تا 51.6% در SBM)؛ در <code>Bottleneck</code> خطای 253% اما با Spearman = <strong>0.954</strong>.</li>
+          </ul>
+        </div>
+        <div class="fig-wrap">
+          <img src="figures/step5_generalization_summary.png" alt="Generalization summary" />
+          <div class="fig-cap">تعمیم اندازه و خانواده (چپ) و دقت روی ۱۰ شبکه‌ی واقعی همبند (راست)</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۶ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 7: Speedup Benchmark -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>بنچمارک شتاب‌دهی زمانی تا <span class="math"><em>n</em> = 3000</span></h2>
+      <span class="tag">گام ۵ب</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2-wide">
+        <div>
+          <ul class="bullets" style="font-size: 11.2pt;">
+            <li>زمان استنتاج صرف مدل <code>XGBoost</code> ثابت و حدود <strong>2.3 تا 2.8 میلی‌ثانیه</strong> است.</li>
+            <li>برای <em>n</em> ≤ 600 کتابخانه‌های C/Fortran سریع‌تر از NetworkX پایتونی‌اند.</li>
+            <li><strong>نقطه‌ی تلاقی در <em>n</em> = 1000 تا 2000:</strong> در <strong><em>n</em>=2000</strong> زمان کل ML (<code>1.16s</code>) از هر سه حل‌گر سریع‌تر می‌شود.</li>
+            <li>در <strong><em>n</em>=3000</strong> (میانگین روی BA/WS/ER):
+              <br/>• <strong>1.99×</strong> سریع‌تر از <code>eigvalsh</code>
+              <br/>• <strong>1.59×</strong> سریع‌تر از <code>eigsh</code>
+              <br/>• <strong>1.31×</strong> سریع‌تر از <code>tracemin_lu</code>
+            </li>
+          </ul>
+        </div>
+        <div class="fig-wrap">
+          <img src="figures/step5_speedup_benchmark.png" alt="Speedup benchmark" />
+          <div class="fig-cap">رشد لگاریتمی زمان اجرا: مزیت مقیاس شبه‌خطی در برابر <span class="math"><em>O</em>(<em>n</em><sup>3</sup>)</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۷ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 8: SHAP Interpretability -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>تفسیرپذیری با SHAP: آیا مدل نظریه گراف را یاد گرفته است؟</h2>
+      <span class="tag">گام ۶</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2">
+        <div class="fig-wrap tall">
+          <img src="figures/step6_shap_importance.png" alt="SHAP importance" />
+          <div class="fig-cap">بیش از ۹۶٪ سهم اهمیت متعلق به ویژگی‌های ساختاری و گلوگاه‌محور است</div>
+        </div>
+        <div class="fig-wrap tall">
+          <img src="figures/step6_shap_beeswarm.png" alt="SHAP beeswarm" />
+          <div class="fig-cap">جهت دقیق نظری: قطر (−0.99)، بینیت (−0.99)، نقاط برشی (−0.75)، رسانایی (+0.95)</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۸ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 9: Ablation Study -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>آزمایش حذفی ویژگی‌های گلوگاه و جامعه‌یابی (Ablation Study)</h2>
+      <span class="tag">گام ۶</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2-wide">
+        <div>
+          <ul class="bullets" style="font-size: 11.2pt;">
+            <li>حذف همزمان <strong>Louvain و بینیت تقریبی</strong>: خطای کل از <code>10.66%</code> به <strong><code>13.74%</code></strong> افزایش می‌یابد.</li>
+            <li><strong>اثر بحرانی روی <code>SBM</code>:</strong> چون پل ندارد و قطرش کوچک است، با حذف این ویژگی‌ها خطای <code>SBM</code> تقریباً <strong>دو برابر</strong> می‌شود (<code>20.54% → 37.92%</code>).</li>
+            <li>اگر فقط ۱۲ ویژگی پایه و درجه بمانند، <code>MAPE</code> کل به <strong><code>82.96%</code></strong> و در <code>SBM</code> به <strong><code>297.00%</code></strong> سقوط می‌کند.</li>
+          </ul>
+        </div>
+        <div class="fig-wrap">
+          <img src="figures/step6_ablation_impact.png" alt="Ablation study" />
+          <div class="fig-cap">تأثیر حذف ویژگی‌های گلوگاه/جامعه‌یابی روی کل داده، <code>SBM</code> و <code>Bottleneck</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۹ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 10: Error Analysis -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>تحلیل خطا و کشف محدودیت تفکیک‌پذیری Louvain</h2>
+      <span class="tag">گام ۶</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2-wide">
+        <div>
+          <ul class="bullets" style="font-size: 10.7pt;">
+            <li><strong>عدم حفظ‌کردن <em>n</em>:</strong> میانه‌ی خطای نسبی در کل بازه‌ی <code>test</code> روی <strong>~۷٪ کاملاً تخت</strong> است و در <code>test_large</code> به‌آرامی تا ۱۴–۲۸٪ رشد می‌کند.</li>
+            <li><strong>۳ بدترین خطا (<code>140%–198%</code>):</strong> همگی گراف‌های <code>Lollipop</code> با خوشه‌ی چگال و دم باریک هستند!</li>
+            <li><strong>علت علمی:</strong> <em>محدودیت تفکیک‌پذیری مدولاریتی Louvain</em> (Fortunato &amp; Barthélemy 2007) باعث ادغام کل گراف در ۱ جامعه می‌شود و برش جایگزین <code>BFS[:n//2]</code> درون خوشه رد می‌شود (<code>min_cond = 0.80–0.90</code>).</li>
+          </ul>
+        </div>
+        <div class="fig-wrap">
+          <img src="figures/step6_error_analysis_loglog.png" alt="Error analysis" />
+          <div class="fig-cap">نمودار <code>log-log</code> پیش‌بینی در برابر واقعی (چپ) و خطای نسبی بر حسب <em>n</em> (راست)</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۱۰ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 11: GNN vs XGBoost -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>رویکرد ۲ (<code>GIN + Virtual Node</code>) در برابر <code>XGBoost</code></h2>
+      <span class="tag">گام ۷</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2-wide">
+        <div>
+          <table>
+            <thead>
+              <tr><th>مجموعه</th><th>مدل</th><th>R²</th><th>MAPE %</th><th>Spearman</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>test</td><td class="rtl">GIN+VN</td><td>0.9651</td><td>14.72%</td><td>0.9966</td></tr>
+              <tr class="win"><td>test</td><td class="rtl">XGBoost</td><td>0.9946</td><td>10.66%</td><td>0.9978</td></tr>
+              <tr><td>test_large</td><td class="rtl">GIN+VN</td><td>0.8098</td><td>47.60%</td><td>0.9859</td></tr>
+              <tr class="win"><td>test_large</td><td class="rtl">XGBoost</td><td>0.9033</td><td>41.53%</td><td>0.9934</td></tr>
+            </tbody>
+          </table>
+          <ul class="bullets" style="margin-top: 12px; font-size: 10.5pt;">
+            <li><strong>برتری <code>XGBoost</code> در ۸ از ۹ خانواده:</strong> به‌ویژه <code>SBM</code> (20.5% vs 31.7%)، <code>Tree</code> (8.1% vs 14.9%) و <code>Grid</code> (11.2% vs 20.0%) به‌دلیل دید سراسری مستقیم.</li>
+            <li><strong>برتری <code>GIN+VN</code> در <code>Bottleneck</code>:</strong> (<strong>11.11%</strong> vs 15.71% در <code>test</code>!) چون از <code>is_articulation</code> استفاده می‌کند و فریب Louvain را نمی‌خورد.</li>
+            <li>استنتاج GPU: <code>0.157 ms/graph</code> (فقط forward pass).</li>
+          </ul>
+        </div>
+        <div class="fig-wrap">
+          <img src="figures/step7_gnn_vs_xgboost.png" alt="GNN vs XGBoost" />
+          <div class="fig-cap">مقایسه‌ی مکمل‌بودن ویژگی‌های سراسری (XGBoost) و گذر پیام محلی (GIN+VN)</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۱۱ / ۱۲</span></div>
+  </section>
+
+  <!-- Slide 12: Limitations & Conclusion -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2>جمع‌بندی، محدودیت‌ها و کارهای آینده</h2>
+      <span class="tag">گام ۸</span>
+    </div>
+    <div class="slide-body">
+      <div class="cols-2">
+        <div class="card green">
+          <h3>دستاوردهای اصلی پروژه</h3>
+          <ul class="bullets" style="font-size: 11pt;">
+            <li>کاهش خطای نسبی از <strong>۹٬۶۸۵٪</strong> (فیدلر) به <strong>۱۰.۱۹٪</strong> (<code>MLP</code>) و <strong>۱۰.۶۶٪</strong> (<code>XGBoost</code>) بدون هیچ ویژگی طیفی.</li>
+            <li>تعمیم قوی به ۱۰ شبکه‌ی واقعی (<code>MAPE=17.14%</code>؛ <code>NetScience</code>: <code>2.12%</code>).</li>
+            <li>اثبات شتاب‌دهی عملی (<strong>1.99×</strong> در <em>n</em>=3000) و تفسیر دقیق SHAP هم‌راستا با قضیه‌های نظریه گراف.</li>
+            <li>مقایسه‌ی عادلانه و تحلیلی رویکرد ۱ و ۲ روی یک دیتاست همگام با ۱۵ تست واحد پاس‌شده.</li>
+          </ul>
+        </div>
+        <div class="card purple">
+          <h3>محدودیت‌ها و مسیرهای آتی</h3>
+          <ul class="bullets" style="font-size: 11pt;">
+            <li><strong>بهبود رسانایی در <code>Lollipop</code>:</strong> جاروب چند برش غیرطیفی به‌جای برش نیمه‌بخش تک‌جامعه‌ی Louvain.</li>
+            <li><strong>هدف لگاریتمی نرمال‌شده:</strong> آزمایش <span class="math">ln(λ<sub>2</sub>/<em>δ</em>)</span> برای تعمیم بهتر روی گراف‌های بزرگ‌تر.</li>
+            <li><strong>معماری هیبرید:</strong> ترکیب <code>GIN+VN</code> با ویژگی‌های سراسری قطر و رسانایی چندمقیاسی.</li>
+            <li><strong>سرعت و کران رایله:</strong> انتقال استخراج ویژگی به C++ (<code>igraph</code>/<code>NetworKit</code>) و تقریب بردار فیدلر برای کران بالای معتبر.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="text-align: center; margin-top: 10px; border-right: none; border-top: 4px solid var(--navy);">
+        <strong>سپاس از توجه شما — آماده‌ی پاسخگویی به پرسش‌ها</strong> &nbsp;|&nbsp; کد و مستندات کامل: <code>README.md</code> &amp; <code>REPORT.md</code>
+      </div>
+    </div>
+    <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری</span><span>۱۲ / ۱۲</span></div>
+  </section>
+
+</div>
+
+<div class="nav-bar">
+  <button id="prevBtn" type="button">قبلی →</button>
+  <span id="counter">1 / 12</span>
+  <button id="nextBtn" type="button">← بعدی</button>
+  <button id="fsBtn" type="button">تمام‌صفحه</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  let current = 0;
+
+  function showSlide(index) {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    counter.textContent = `${current + 1} / ${slides.length}`;
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => showSlide(current - 1));
+  document.getElementById('nextBtn').addEventListener('click', () => showSlide(current + 1));
+  document.getElementById('fsBtn').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      showSlide(current + 1);
+    } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+      e.preventDefault();
+      showSlide(current - 1);
+    } else if (e.key === 'Home') {
+      showSlide(0);
+    } else if (e.key === 'End') {
+      showSlide(slides.length - 1);
+    }
+  });
+</script>
+</body>
+</html>
