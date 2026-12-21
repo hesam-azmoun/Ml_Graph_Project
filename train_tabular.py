@@ -34,11 +34,11 @@ MODEL_PARAM_GRIDS: dict[ModelName, list[dict[str, Any]]] = {
         {"n_estimators": 350, "max_depth": None, "min_samples_leaf": 1, "max_features": "sqrt"},
     ],
     "XGBoost": [
-        {"n_estimators": 1500, "max_depth": 5, "learning_rate": 0.03, "subsample": 0.85, "colsample_bytree": 0.8, "reg_lambda": 1.0},
-        {"n_estimators": 1500, "max_depth": 6, "learning_rate": 0.03, "subsample": 0.85, "colsample_bytree": 0.8, "reg_lambda": 2.0},
-        {"n_estimators": 1500, "max_depth": 7, "learning_rate": 0.03, "subsample": 0.85, "colsample_bytree": 0.75, "reg_lambda": 2.0},
-        {"n_estimators": 1500, "max_depth": 6, "learning_rate": 0.05, "subsample": 0.9, "colsample_bytree": 0.85, "reg_lambda": 5.0},
-        {"n_estimators": 1500, "max_depth": 8, "learning_rate": 0.03, "subsample": 0.8, "colsample_bytree": 0.7, "reg_lambda": 5.0},
+        {"n_estimators": 3000, "max_depth": 5, "learning_rate": 0.03, "subsample": 0.85, "colsample_bytree": 0.8, "reg_lambda": 1.0},
+        {"n_estimators": 3000, "max_depth": 6, "learning_rate": 0.03, "subsample": 0.85, "colsample_bytree": 0.8, "reg_lambda": 2.0},
+        {"n_estimators": 3000, "max_depth": 7, "learning_rate": 0.03, "subsample": 0.85, "colsample_bytree": 0.75, "reg_lambda": 2.0},
+        {"n_estimators": 3000, "max_depth": 6, "learning_rate": 0.05, "subsample": 0.9, "colsample_bytree": 0.85, "reg_lambda": 5.0},
+        {"n_estimators": 3000, "max_depth": 8, "learning_rate": 0.03, "subsample": 0.8, "colsample_bytree": 0.7, "reg_lambda": 5.0},
     ],
     "MLP": [
         {"hidden_layer_sizes": (128, 64), "alpha": 1e-4, "learning_rate_init": 1e-3},

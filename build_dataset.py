@@ -65,7 +65,7 @@ def _collect_family_samples(
 
     if len(collected) < count:
         raise RuntimeError(
-            f"Only collected {len(collected)}/{count} unique WL-non-isomorphic graphs "
+            f"Only collected {len(collected)}/{count} unique WL-inequivalent graphs "
             f"for family={family!r} ({split_mode}, n in [{n_min}, {n_max}])."
         )
 

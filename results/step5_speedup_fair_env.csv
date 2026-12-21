@@ -1,0 +1,2 @@
+cpu,logical_cores,python,platform,blas_threads,accuracy_tol,reps,model
+"Intel64 Family 6 Model 94 Stepping 3, GenuineIntel",8,3.12.2,Windows-11-10.0.22621-SP0,openblas:8;openblas:8,0.001,5,XGBoost

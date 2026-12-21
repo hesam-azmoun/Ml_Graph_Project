@@ -25,6 +25,12 @@ from torch_geometric.loader import DataLoader
 from torch_geometric.nn import GINConv, global_max_pool, global_mean_pool
 
 from src.bounds import clip_predictions_to_bounds
+from src.features import NODE_FEATURE_NAMES
+from src.gnn_utils import (
+    aggregate_gnn_run_dir,
+    preprocess_node_features_by_name,
+    resolve_kept_node_features,
+)
 from src.metrics import compute_regression_metrics
 from src.models import TargetMode, inverse_transform_target, transform_target
 from src.spectral import DEFAULT_SEED
@@ -58,28 +64,36 @@ def _load_gnn_payload(pkl_path: Path) -> dict[str, Any]:
 def _preprocess_node_features(
     raw_x: np.ndarray,
     *,
+    kept_names: list[str] | tuple[str, ...] = NODE_FEATURE_NAMES,
+    kept_indices: list[int] | tuple[int, ...] | None = None,
     mean: np.ndarray | None = None,
     std: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Log-scale count features (degree, kcore) and standardize with train stats."""
-    x = np.asarray(raw_x, dtype=np.float32).copy()
-    x[:, 0] = np.log1p(np.maximum(x[:, 0], 0.0))  # log1p(degree)
-    x[:, 3] = np.log1p(np.maximum(x[:, 3], 0.0))  # log1p(kcore)
-    if mean is not None and std is not None:
-        x = (x - mean) / std
-    return x.astype(np.float32)
+    """Slice kept node features, log-scale count features, and standardize with train stats."""
+    return preprocess_node_features_by_name(
+        raw_x,
+        kept_names=kept_names,
+        kept_indices=kept_indices,
+        mean=mean,
+        std=std,
+    )
 
 
 def _build_pyg_splits(
     payload: dict[str, Any],
     *,
     target_mode: TargetMode,
-) -> tuple[dict[str, list[Data]], dict[str, pd.DataFrame]]:
+    drop_features: list[str] | tuple[str, ...] = (),
+) -> tuple[dict[str, list[Data]], dict[str, pd.DataFrame], list[str]]:
     """Construct PyG Data lists and aligned bound DataFrames per split."""
     graphs = payload["graphs"]
+    all_names = tuple(payload.get("node_feature_names", NODE_FEATURE_NAMES))
+    kept_names, kept_indices = resolve_kept_node_features(drop_features, all_names)
 
     train_node_rows = [
-        _preprocess_node_features(g["x"])
+        _preprocess_node_features(
+            g["x"], kept_names=kept_names, kept_indices=kept_indices
+        )
         for g in graphs
         if g["split"] == "train"
     ]
@@ -102,7 +116,13 @@ def _build_pyg_splits(
         if split not in splits_data:
             continue
 
-        x_norm = _preprocess_node_features(g["x"], mean=feat_mean, std=feat_std)
+        x_norm = _preprocess_node_features(
+            g["x"],
+            kept_names=kept_names,
+            kept_indices=kept_indices,
+            mean=feat_mean,
+            std=feat_std,
+        )
         edge_index = torch.as_tensor(g["edge_index"], dtype=torch.long)
         y_val = float(
             transform_target(
@@ -132,7 +152,7 @@ def _build_pyg_splits(
         )
 
     meta_dfs = {k: pd.DataFrame(v) for k, v in meta_rows.items()}
-    return splits_data, meta_dfs
+    return splits_data, meta_dfs, kept_names
 
 
 def _make_mlp(in_dim: int, hidden_dim: int, out_dim: int) -> nn.Sequential:
@@ -273,14 +293,23 @@ def train_and_evaluate_gnn(
     epochs: int = 160,
     patience: int = 28,
     seed: int = DEFAULT_SEED,
+    drop_features: tuple[str, ...] = (),
+    run_tag: str | None = None,
 ) -> dict[str, Any]:
     """Train GIN+VirtualNode, evaluate on all splits, and compare with XGBoost."""
     _set_seed(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Running GIN+VirtualNode on device={device}, target_mode={target_mode}, loss={loss_name}")
+    dropped_str = ",".join(drop_features) if drop_features else "none"
+    variant = "full" if not drop_features else f"drop_{'_'.join(drop_features)}"
+    print(
+        f"Running GIN+VirtualNode on device={device}, target_mode={target_mode}, "
+        f"loss={loss_name}, seed={seed}, drop_features={dropped_str}"
+    )
 
     payload = _load_gnn_payload(pkl_path)
-    splits_data, meta_dfs = _build_pyg_splits(payload, target_mode=target_mode)
+    splits_data, meta_dfs, kept_names = _build_pyg_splits(
+        payload, target_mode=target_mode, drop_features=drop_features
+    )
 
     train_loader = DataLoader(splits_data["train"], batch_size=batch_size, shuffle=True)
     eval_loaders = {
@@ -289,7 +318,7 @@ def train_and_evaluate_gnn(
     }
 
     model = GINVirtualNodeRegressor(
-        in_dim=5,
+        in_dim=len(kept_names),
         hidden_dim=hidden_dim,
         num_layers=num_layers,
         dropout=dropout,
@@ -355,6 +384,7 @@ def train_and_evaluate_gnn(
 
     results_dir.mkdir(parents=True, exist_ok=True)
     models_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_name = f"gnn_{run_tag}.pt" if run_tag else "gnn_best.pt"
     torch.save(
         {
             "state_dict": best_state,
@@ -364,8 +394,11 @@ def train_and_evaluate_gnn(
             "num_layers": num_layers,
             "dropout": dropout,
             "seed": seed,
+            "kept_features": kept_names,
+            "dropped_features": list(drop_features),
+            "variant": variant,
         },
-        models_dir / "gnn_best.pt",
+        models_dir / ckpt_name,
     )
 
     metric_rows: list[dict[str, Any]] = []
@@ -382,9 +415,13 @@ def train_and_evaluate_gnn(
             {
                 "split": sp,
                 "model": f"GIN+VN ({target_mode})",
+                "variant": variant,
+                "dropped_features": dropped_str,
+                "seed": seed,
                 "n_graphs": n_g,
                 "inference_total_sec": infer_sec,
                 "inference_ms_per_graph": (infer_sec / n_g) * 1000.0,
+                "inference_timing_scope": "forward_pass_only_excludes_node_feature_extraction",
                 "mae_raw": m_raw["mae"],
                 "r2_raw": m_raw["r2"],
                 "mape_raw_pct": m_raw["mape_pct"],
@@ -405,14 +442,18 @@ def train_and_evaluate_gnn(
                     "family": fam,
                     "n_graphs": len(grp),
                     "model": f"GIN+VN ({target_mode})",
+                    "variant": variant,
+                    "dropped_features": dropped_str,
+                    "seed": seed,
                     **fam_m,
                 }
             )
 
     metrics_df = pd.DataFrame(metric_rows)
     per_family_df = pd.DataFrame(per_family_rows)
-    metrics_df.to_csv(results_dir / "step7_gnn_metrics.csv", index=False)
-    per_family_df.to_csv(results_dir / "step7_gnn_per_family.csv", index=False)
+    prefix = f"gnn_{run_tag}" if run_tag else "step7_gnn"
+    metrics_df.to_csv(results_dir / f"{prefix}_metrics.csv", index=False)
+    per_family_df.to_csv(results_dir / f"{prefix}_per_family.csv", index=False)
 
     # Side-by-side comparison vs XGBoost from Step 4 if available
     if tabular_summary_path.exists():
@@ -476,11 +517,36 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=160)
     parser.add_argument("--patience", type=int, default=28)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument(
+        "--drop-feature",
+        dest="drop_features",
+        action="append",
+        default=[],
+        choices=list(NODE_FEATURE_NAMES),
+        help="Drop one or more node features (repeatable, e.g. --drop-feature is_articulation).",
+    )
+    parser.add_argument(
+        "--run-tag",
+        type=str,
+        default=None,
+        help="Optional suffix for checkpoint/CSV outputs so multi-seed runs do not overwrite.",
+    )
+    parser.add_argument(
+        "--aggregate-dir",
+        type=Path,
+        default=None,
+        help="Aggregate existing gnn_*_metrics.csv / gnn_*_per_family.csv files and exit.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    if args.aggregate_dir is not None:
+        out = aggregate_gnn_run_dir(args.aggregate_dir, out_dir=args.results_dir)
+        print("=== Aggregated GNN Multi-Seed Summary ===")
+        print(out["overall_summary"].round(4).to_string(index=False))
+        return
     train_and_evaluate_gnn(
         pkl_path=args.pkl_path,
         tabular_summary_path=args.tabular_summary,
@@ -496,6 +562,8 @@ def main() -> None:
         epochs=args.epochs,
         patience=args.patience,
         seed=args.seed,
+        drop_features=tuple(args.drop_features),
+        run_tag=args.run_tag,
     )
 
 

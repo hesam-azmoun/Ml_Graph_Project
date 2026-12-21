@@ -69,7 +69,7 @@ NODE_FEATURE_NAMES: tuple[str, ...] = (
 
 
 def compute_wl_hash(graph: nx.Graph) -> str:
-    """Compute Weisfeiler-Lehman graph hash for isomorphism deduplication."""
+    """Compute 1-WL graph hash for WL-equivalence deduplication (not exact isomorphism)."""
     with warnings.catch_warnings():
         warnings.filterwarnings(
             "ignore",
@@ -195,7 +195,10 @@ def _compute_louvain_stats(
         min_cond = float(min(conductances))
         mean_cond = float(np.mean(conductances))
     else:
-        # Fallback balanced BFS-bisection cut when Louvain collapses to 1 community
+        # UNUSED/DEAD FALLBACK ON CURRENT DATASET: across all 6,750 graphs in
+        # data/features.csv, louvain_n_communities >= 2 (0 single-community graphs),
+        # so this BFS-bisection branch is never executed in our experiments and is
+        # retained only as an unverified defensive guard for degenerate inputs.
         start = nodelist[int(np.argmin(degrees))]
         bfs_nodes = list(nx.bfs_tree(graph, start).nodes())
         half = max(1, n // 2)

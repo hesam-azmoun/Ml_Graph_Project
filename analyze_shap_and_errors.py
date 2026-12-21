@@ -175,9 +175,9 @@ def run_ablation_study(
     results_dir: Path,
     figures_dir: Path,
     *,
-    seed: int = DEFAULT_SEED,
+    seeds: tuple[int, ...] = (42, 43, 44, 45, 46),
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Measure performance degradation when removing bottleneck/community or other groups."""
+    """Measure degradation over multiple seeds when removing bottleneck/other feature groups."""
     xgb_row = tuning_df[
         (tuning_df["model"] == "XGBoost") & (tuning_df["target_mode"] == "log_lambda2")
     ].iloc[0]
@@ -203,93 +203,116 @@ def run_ablation_study(
     val_df = df[df["split"] == "val"].reset_index(drop=True)
     test_df = df[df["split"] == "test"].reset_index(drop=True)
 
-    overall_rows: list[dict[str, Any]] = []
-    family_rows: list[dict[str, Any]] = []
+    overall_run_rows: list[dict[str, Any]] = []
+    family_run_rows: list[dict[str, Any]] = []
 
     for variant_name, cols in ablation_specs:
-        est = fit_tabular_model(
-            "XGBoost",
-            xgb_params,
-            train_df,
-            target_mode="log_lambda2",
-            feature_cols=cols,
-            val_df=val_df,
-            seed=seed,
-        )
-        _, m_clip, _, y_pred_clip = evaluate_predictions_with_clipping(
-            est,
-            test_df,
-            target_mode="log_lambda2",
-            feature_cols=cols,
-        )
-        overall_rows.append(
-            {
-                "ablation": variant_name,
-                "n_features": len(cols),
-                **m_clip,
-            }
-        )
-
-        test_with_pred = test_df.copy()
-        test_with_pred["y_pred"] = y_pred_clip
-        for fam in FAMILY_NAMES:
-            sub = test_with_pred[test_with_pred["family"] == fam]
-            m_fam = compute_regression_metrics(
-                sub["lambda2"].to_numpy(dtype=float),
-                sub["y_pred"].to_numpy(dtype=float),
+        for seed in seeds:
+            est = fit_tabular_model(
+                "XGBoost",
+                xgb_params,
+                train_df,
+                target_mode="log_lambda2",
+                feature_cols=cols,
+                val_df=val_df,
+                seed=seed,
             )
-            family_rows.append(
+            _, m_clip, _, y_pred_clip = evaluate_predictions_with_clipping(
+                est,
+                test_df,
+                target_mode="log_lambda2",
+                feature_cols=cols,
+            )
+            overall_run_rows.append(
                 {
                     "ablation": variant_name,
                     "n_features": len(cols),
-                    "family": fam,
-                    **m_fam,
+                    "seed": seed,
+                    **m_clip,
                 }
             )
 
-    overall_df = pd.DataFrame(overall_rows)
-    family_df = pd.DataFrame(family_rows)
+            test_with_pred = test_df.copy()
+            test_with_pred["y_pred"] = y_pred_clip
+            for fam in FAMILY_NAMES:
+                sub = test_with_pred[test_with_pred["family"] == fam]
+                m_fam = compute_regression_metrics(
+                    sub["lambda2"].to_numpy(dtype=float),
+                    sub["y_pred"].to_numpy(dtype=float),
+                )
+                family_run_rows.append(
+                    {
+                        "ablation": variant_name,
+                        "n_features": len(cols),
+                        "family": fam,
+                        "seed": seed,
+                        **m_fam,
+                    }
+                )
+        print(f"[done] ablation {variant_name} ({len(seeds)} seeds)", flush=True)
 
-    overall_df.to_csv(results_dir / "step6_ablation_overall.csv", index=False)
-    family_df.to_csv(results_dir / "step6_ablation_by_family.csv", index=False)
+    overall_runs_df = pd.DataFrame(overall_run_rows)
+    family_runs_df = pd.DataFrame(family_run_rows)
 
-    # Plot ablation impact on Overall, SBM, and Bottleneck MAPE
-    fig, ax = plt.subplots(figsize=(12.2, 5.4))
+    metric_cols = ["mae", "rmse", "r2", "mape_pct", "mdape_pct", "spearman", "log_rmse"]
+    agg_spec = {c: ["mean", "std"] for c in metric_cols}
+
+    overall_ms = overall_runs_df.groupby(["ablation", "n_features"], as_index=False, sort=False).agg(agg_spec)
+    overall_ms.columns = [f"{c[0]}_{c[1]}" if c[1] else c[0] for c in overall_ms.columns.to_flat_index()]
+
+    family_ms = family_runs_df.groupby(["ablation", "n_features", "family"], as_index=False, sort=False).agg(agg_spec)
+    family_ms.columns = [f"{c[0]}_{c[1]}" if c[1] else c[0] for c in family_ms.columns.to_flat_index()]
+
+    # Single-seed slice (seed == seeds[0]) for backward compatibility with step6_ablation_*.csv
+    overall_single = overall_runs_df[overall_runs_df["seed"] == seeds[0]].drop(columns=["seed"]).reset_index(drop=True)
+    family_single = family_runs_df[family_runs_df["seed"] == seeds[0]].drop(columns=["seed"]).reset_index(drop=True)
+
+    overall_single.to_csv(results_dir / "step6_ablation_overall.csv", index=False)
+    family_single.to_csv(results_dir / "step6_ablation_by_family.csv", index=False)
+    overall_runs_df.to_csv(results_dir / "step6_ablation_multiseed_runs.csv", index=False)
+    overall_ms.to_csv(results_dir / "step6_ablation_multiseed_summary.csv", index=False)
+    family_runs_df.to_csv(results_dir / "step6_ablation_multiseed_by_family_runs.csv", index=False)
+    family_ms.to_csv(results_dir / "step6_ablation_multiseed_by_family_summary.csv", index=False)
+
+    # Plot 5-seed mean +/- std ablation impact on Overall, SBM, and Bottleneck MAPE
+    fig, ax = plt.subplots(figsize=(12.2, 5.5))
     variants = [spec[0] for spec in ablation_specs]
     x = np.arange(len(variants))
     w = 0.25
 
-    overall_mape = [overall_df[overall_df["ablation"] == v]["mape_pct"].iloc[0] for v in variants]
-    sbm_mape = [
-        family_df[(family_df["ablation"] == v) & (family_df["family"] == "SBM")]["mape_pct"].iloc[0]
-        for v in variants
-    ]
-    bot_mape = [
-        family_df[(family_df["ablation"] == v) & (family_df["family"] == "Bottleneck")]["mape_pct"].iloc[0]
-        for v in variants
-    ]
+    def _series(df_src: pd.DataFrame, fam: str | None) -> tuple[list[float], list[float]]:
+        means, stds = [], []
+        for v in variants:
+            sub = df_src[df_src["ablation"] == v] if fam is None else df_src[(df_src["ablation"] == v) & (df_src["family"] == fam)]
+            means.append(float(sub["mape_pct_mean"].iloc[0]))
+            stds.append(float(sub["mape_pct_std"].iloc[0]) if len(seeds) > 1 else 0.0)
+        return means, stds
 
-    ax.bar(x - w, overall_mape, width=w, label="Overall Test (All 9 Families)", color="#2b6cb0", alpha=0.9)
-    ax.bar(x, sbm_mape, width=w, label="SBM Family", color="#805ad5", alpha=0.9)
-    ax.bar(x + w, bot_mape, width=w, label="Bottleneck Family", color="#c53030", alpha=0.9)
+    om, os_ = _series(overall_ms, None)
+    sm, ss = _series(family_ms, "SBM")
+    bm, bs = _series(family_ms, "Bottleneck")
 
-    for offset, series in ((-w, overall_mape), (0.0, sbm_mape), (w, bot_mape)):
-        for i, val in enumerate(series):
-            ax.text(i + offset, val * 1.03, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.8, rotation=0)
+    ax.bar(x - w, om, yerr=os_, capsize=2.5, width=w, label="Overall Test (All 9 Families)", color="#2b6cb0", alpha=0.9)
+    ax.bar(x, sm, yerr=ss, capsize=2.5, width=w, label="SBM Family", color="#805ad5", alpha=0.9)
+    ax.bar(x + w, bm, yerr=bs, capsize=2.5, width=w, label="Bottleneck Family", color="#c53030", alpha=0.9)
+
+    for offset, means, stds in ((-w, om, os_), (0.0, sm, ss), (w, bm, bs)):
+        for i, (val, sd) in enumerate(zip(means, stds)):
+            ax.text(i + offset, val + sd + 1.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.6)
 
     ax.set_xticks(x)
     ax.set_xticklabels(variants, rotation=18, ha="right", fontsize=9.2)
-    ax.set_ylabel("Test MAPE % (lower is better)", fontsize=10.5)
-    ax.set_title("Ablation Study: Impact of Dropping Bottleneck & Community Features (XGBoost)", fontsize=11.5)
+    ax.set_ylabel("Test MAPE % (mean ± std, 5 seeds)", fontsize=10.5)
+    ax.set_title("Ablation Study (5 Seeds): Impact of Dropping Feature Groups (XGBoost)", fontsize=11.5)
     ax.legend(frameon=True, fontsize=9.5)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.set_ylim(0, max(overall_mape + sbm_mape + bot_mape) * 1.18)
+    ax.set_ylim(0, max(om + sm + bm) * 1.18)
 
     fig.tight_layout()
     fig.savefig(figures_dir / "step6_ablation_impact.png", dpi=200)
     plt.close(fig)
 
-    return overall_df, family_df
+    return overall_ms, family_ms
 
 
 def run_error_analysis(
@@ -470,6 +493,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
     parser.add_argument("--figures-dir", type=Path, default=Path("figures"))
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--ablation-seeds", type=int, nargs="+", default=[42, 43, 44, 45, 46])
     return parser.parse_args()
 
 
@@ -488,7 +512,7 @@ def main() -> None:
 
     shap_df = run_shap_analysis(xgb_est, test_df, args.results_dir, args.figures_dir)
     ablation_overall, ablation_fam = run_ablation_study(
-        df, tuning_df, args.results_dir, args.figures_dir, seed=args.seed
+        df, tuning_df, args.results_dir, args.figures_dir, seeds=tuple(args.ablation_seeds)
     )
     worst_df = run_error_analysis(df, bundle, args.results_dir, args.figures_dir, top_k=5)
 
@@ -504,16 +528,31 @@ def main() -> None:
         .to_string(index=False)
     )
 
-    print("\n=== Ablation Study Overall (Test Split) ===")
+    print("\n=== Ablation Study Overall 5-Seed Summary (Test Split) ===")
     print(
-        ablation_overall[["ablation", "n_features", "mae", "rmse", "r2", "mape_pct", "mdape_pct", "spearman", "log_rmse"]]
+        ablation_overall[
+            [
+                "ablation",
+                "n_features",
+                "mae_mean",
+                "mae_std",
+                "r2_mean",
+                "r2_std",
+                "mape_pct_mean",
+                "mape_pct_std",
+                "mdape_pct_mean",
+                "mdape_pct_std",
+                "log_rmse_mean",
+                "log_rmse_std",
+            ]
+        ]
         .round(4)
         .to_string(index=False)
     )
 
-    print("\n=== Ablation Impact on SBM & Bottleneck (Test MAPE % & log_rmse) ===")
+    print("\n=== Ablation Impact on SBM & Bottleneck 5-Seed (Test MAPE % & log_rmse) ===")
     focus_fam = ablation_fam[ablation_fam["family"].isin(["SBM", "Bottleneck"])]
-    piv = focus_fam.pivot(index="ablation", columns="family", values=["mape_pct", "log_rmse"])
+    piv = focus_fam.pivot(index="ablation", columns="family", values=["mape_pct_mean", "mape_pct_std", "log_rmse_mean", "log_rmse_std"])
     print(piv.round(4).to_string())
 
     print("\n=== Top 5 Worst Relative Errors on Test Split (XGBoost log_lambda2) ===")
