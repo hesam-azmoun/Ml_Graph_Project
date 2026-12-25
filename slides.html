@@ -58,7 +58,7 @@
     <div class="meta">
       <span><em>L = D − A</em></span><span>•</span>
       <span>6750 گراف WL-متمایز (۹ خانواده)</span><span>•</span>
-      <span><code>SEED = 42</code> | 26 تست واحد</span>
+      <span><code>SEED = 42</code> | 28 تست واحد</span>
     </div>
     <div class="slide-footer"><span>تخمین بدون طیف همبندی جبری — بازبینی‌شده</span><span>1 / 12</span></div>
   </section>
@@ -133,8 +133,8 @@
           <h3>محدودیت <code>test_large</code> و <code>LOFO</code></h3>
           <ul class="bullets" style="font-size:9.8pt;">
             <li>در <code>test_large</code> (۵ بذر، <code>XGBoost</code>): <code>Tree</code> <strong>73.34% ± 3.93%</strong> و <code>Bottleneck</code> <strong>131.60% ± 3.60%</strong>!</li>
-            <li>در <code>LOFO/ER</code>: درخت‌ها برون‌یابی نمی‌کنند (<code>RF R²=0.33</code>، <code>XGB R²=0.44</code> در برابر <code>Ridge=0.99</code> و <code>MLP=0.99</code>).</li>
-            <li><code>LOFO/SBM</code>: <code>XGB MAPE=51.6%</code>.</li>
+            <li>در <code>LOFO/ER</code>: درخت‌ها برون‌یابی نمی‌کنند (<code>RF R²=0.33</code>، <code>XGB R²=0.48</code> در برابر <code>Ridge=0.99</code> و <code>MLP=0.99</code>).</li>
+            <li><code>LOFO/SBM</code>: <code>XGB MAPE=49.2%</code>.</li>
             <li><code>LOFO/Bottleneck</code> نسبت به فیدلر: <strong>190.7× در MAPE</strong> اما <strong>56.2× در MAE</strong>.</li>
           </ul>
         </div>
@@ -231,7 +231,7 @@
           <h3>دستاوردهای تأییدشده</h3>
           <ul class="bullets" style="font-size:10pt;">
             <li>کاهش MAPE تست از 9,685% به <strong>10.19%</strong> (<code>MLP</code>) و <strong>10.64%</strong> (<code>XGBoost</code>) بدون ویژگی طیفی.</li>
-            <li>بازتولید کامل از CSVها با 26 تست واحد، <code>CHANGELOG_REVIEW.md</code> و <code>requirements.txt</code> استاندارد (UTF-8/LF).</li>
+            <li>بازتولید کامل از CSVها با 28 تست واحد، <code>CHANGELOG_REVIEW.md</code> و <code>requirements.txt</code> استاندارد (UTF-8/LF).</li>
             <li>تشخیص دقیق خطای تخصیص hub در Louvain و افزونگی SHAP با ablation ۵ بذری.</li>
           </ul>
         </div>

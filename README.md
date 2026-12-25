@@ -64,7 +64,7 @@
 │   ├── metrics.py              # معیارهای ارزیابی یکپارچه (MAE, RMSE, R2, MAPE, MdAPE, Spearman, log_rmse)
 │   ├── bounds.py               # کران‌های کلاسیک نظریه گراف و پس‌پردازش Bound Clipping
 │   └── models.py               # آموزش مدل‌های جدولی، تبدیل هدف و محافظ جلوگیری از نشت داده
-├── tests/                      # 26 تست واحد (`Ran 26 tests in 12.276s, OK`)
+├── tests/                      # 28 تست واحد (`Ran 28 tests in 11.838s, OK`)
 ├── build_dataset.py            # ساخت همگام data/features.csv و data/graphs_gnn.pkl (حذف تکراری‌های WL-معادل)
 ├── eda_baselines.py            # تحلیل اکتشافی و خط مبناهای غیرML
 ├── train_tabular.py            # تنظیم، آموزش، تبدیل هدف و پس‌پردازش ۵ مدل جدولی (XGBoost سقف n_estimators=3000)
@@ -99,7 +99,7 @@ python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
 
-# ۲. اجرای تست‌های واحد (26 تست واحد (`Ran 26 tests in 12.276s, OK`))
+# ۲. اجرای تست‌های واحد (28 تست واحد (`Ran 28 tests in 11.838s, OK`))
 python -m unittest discover -s tests -v
 
 # ۳. ساخت دیتاست ۶٬۷۵۰ گرافی با حذف تکراری‌های WL-معادل

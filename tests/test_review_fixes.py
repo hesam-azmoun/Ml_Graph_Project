@@ -233,5 +233,92 @@ class TestGnnUtils(unittest.TestCase):
         self.assertAlmostEqual(float(f_sum.iloc[0]["mape_pct_mean"]), 12.0)
 
 
+class TestLofoNoLeakage(unittest.TestCase):
+    """Guarantee held-out family never enters train, val, or hyperparameter tuning in LOFO."""
+
+    @staticmethod
+    def _make_synthetic_df() -> pd.DataFrame:
+        from src.features import FEATURE_COLUMNS
+
+        rng = np.random.default_rng(42)
+        rows = []
+        for fam_idx, fam in enumerate(("FamA", "FamB", "FamC")):
+            for split, count in (("train", 12), ("val", 6), ("test", 5)):
+                for i in range(count):
+                    rec = {col: float(rng.uniform(1.0, 5.0)) for col in FEATURE_COLUMNS}
+                    rec["n_nodes"] = float(25 + i + fam_idx * 3)
+                    rec["deg_min"] = 2.0
+                    rec["approx_radius"] = 3.0
+                    rec["bound_fiedler_upper"] = (rec["n_nodes"] / (rec["n_nodes"] - 1.0)) * 2.0
+                    rec["bound_mohar_lower_safe"] = 4.0 / (rec["n_nodes"] * 6.0)
+                    rec["lambda2"] = float(0.2 + 0.1 * fam_idx + rng.uniform(0.05, 0.4))
+                    rec["family"] = fam
+                    rec["split"] = split
+                    rows.append(rec)
+        return pd.DataFrame(rows)
+
+    def test_heldout_family_never_in_train_val_or_tuning(self) -> None:
+        import inspect
+        from unittest.mock import patch
+
+        import eval_multidim
+        from src.models import fit_tabular_model
+
+        sig = inspect.signature(eval_multidim.run_lofo_evaluation)
+        self.assertNotIn("tuning_df", sig.parameters)
+
+        df = self._make_synthetic_df()
+        all_fams = {"FamA", "FamB", "FamC"}
+        seen_calls: list[tuple[str, str, set[str], set[str]]] = []
+
+        def spy_tuner(model_name, target_mode, train_df, val_df, seed):
+            tr_fams = set(train_df["family"].unique())
+            va_fams = set(val_df["family"].unique())
+            seen_calls.append((model_name, target_mode, tr_fams, va_fams))
+            est = fit_tabular_model(
+                model_name, {"alpha": 1.0}, train_df, target_mode=target_mode, seed=seed
+            )
+            return {
+                "model_name": model_name,
+                "target_mode": target_mode,
+                "params": {"alpha": 1.0},
+                "estimator": est,
+            }
+
+        with patch.object(eval_multidim, "_select_best_config_for_pair", side_effect=spy_tuner):
+            out = eval_multidim.run_lofo_evaluation(
+                df,
+                seed=42,
+                families=("FamA", "FamB", "FamC"),
+                lofo_models=("Ridge",),
+            )
+
+        self.assertEqual(len(seen_calls), 3)
+        self.assertEqual(len(out), 3)
+        self.assertTrue(out["tuned_without_heldout"].all())
+        for (_, row), (m_name, t_mode, tr_fams, va_fams) in zip(out.iterrows(), seen_calls):
+            held = str(row["held_out_family"])
+            self.assertEqual(m_name, "Ridge")
+            self.assertEqual(t_mode, "log_lambda2")
+            self.assertNotIn(held, tr_fams)
+            self.assertNotIn(held, va_fams)
+            self.assertEqual(tr_fams, all_fams - {held})
+            self.assertEqual(va_fams, all_fams - {held})
+
+    def test_real_tuner_end_to_end_ridge_only(self) -> None:
+        import eval_multidim
+
+        df = self._make_synthetic_df()
+        out = eval_multidim.run_lofo_evaluation(
+            df,
+            seed=42,
+            families=("FamA",),
+            lofo_models=("Ridge",),
+        )
+        self.assertEqual(len(out), 1)
+        self.assertTrue(bool(out.iloc[0]["tuned_without_heldout"]))
+        self.assertIn("alpha", str(out.iloc[0]["best_params"]))
+
+
 if __name__ == "__main__":
     unittest.main()

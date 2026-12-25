@@ -27,6 +27,7 @@ from src.models import (
     predict_lambda2,
 )
 from src.spectral import DEFAULT_SEED, compute_lambda2_timed, prepare_simple_connected_graph
+from train_tabular import _select_best_config_for_pair
 
 REAL_GML_FILES: tuple[tuple[str, str, str], ...] = (
     ("Football", "football.gml", "label"),
@@ -172,39 +173,43 @@ def run_per_family_evaluation(
 
 def run_lofo_evaluation(
     df: pd.DataFrame,
-    tuning_df: pd.DataFrame,
     *,
     seed: int = DEFAULT_SEED,
+    families: tuple[str, ...] = FAMILY_NAMES,
+    lofo_models: tuple[ModelName, ...] = ("Ridge", "RandomForest", "XGBoost", "MLP"),
 ) -> pd.DataFrame:
-    """Leave-One-Family-Out: train on 8 families, test on held-out family's test split."""
-    import ast
+    """Leak-free Leave-One-Family-Out evaluation.
 
-    param_lookup: dict[tuple[str, str], dict[str, Any]] = {}
-    for _, row in tuning_df.iterrows():
-        params = ast.literal_eval(str(row["params"]))
-        params.pop("best_iteration", None)
-        param_lookup[(str(row["model"]), str(row["target_mode"]))] = params
-
-    lofo_models: tuple[ModelName, ...] = ("Ridge", "RandomForest", "XGBoost", "MLP")
+    For every ``(held_out, model)`` pair, hyperparameters are tuned exclusively on the
+    ``train`` and ``val`` splits of the remaining families using the exact same search
+    space and selection criterion as ``train_tabular.py`` (``_select_best_config_for_pair``).
+    The held-out family never appears in ``train``, ``val``, or hyperparameter tuning,
+    and is used solely for final evaluation on its ``test`` split.
+    """
     rows: list[dict[str, Any]] = []
 
-    for held_out in FAMILY_NAMES:
+    for held_out in families:
         train_sub = df[(df["split"] == "train") & (df["family"] != held_out)].reset_index(drop=True)
         val_sub = df[(df["split"] == "val") & (df["family"] != held_out)].reset_index(drop=True)
         test_sub = df[(df["split"] == "test") & (df["family"] == held_out)].reset_index(drop=True)
+
+        if held_out in set(train_sub["family"]) or held_out in set(val_sub["family"]):
+            raise RuntimeError(f"LOFO leakage detected: {held_out!r} appeared in train/val.")
+        if set(test_sub["family"]) != {held_out}:
+            raise RuntimeError(f"LOFO test split must contain only {held_out!r}.")
+
         y_true = test_sub["lambda2"].to_numpy(dtype=float)
 
         for m_name in lofo_models:
             target_mode: TargetMode = "log_lambda2"
-            est = fit_tabular_model(
+            best_rec = _select_best_config_for_pair(
                 m_name,
-                param_lookup[(m_name, target_mode)],
+                target_mode,
                 train_sub,
-                target_mode=target_mode,
-                feature_cols=FEATURE_COLUMNS,
-                val_df=val_sub if m_name == "XGBoost" else None,
+                val_sub,
                 seed=seed,
             )
+            est = best_rec["estimator"]
             y_pred = predict_lambda2(
                 est,
                 test_sub,
@@ -220,7 +225,15 @@ def run_lofo_evaluation(
                     "model": m_name,
                     "target_mode": target_mode,
                     **metrics,
+                    "tuned_without_heldout": True,
+                    "best_params": str(best_rec["params"]),
                 }
+            )
+            print(
+                f"[LOFO done] held_out={held_out:14s} model={m_name:12s} "
+                f"mape={metrics['mape_pct']:.2f}% r2={metrics['r2']:.4f} "
+                f"log_rmse={metrics['log_rmse']:.4f}",
+                flush=True,
             )
     return pd.DataFrame(rows)
 
@@ -387,6 +400,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Reuse existing step5_*.csv tables to regenerate plots and print summaries.",
     )
+    parser.add_argument(
+        "--lofo-only",
+        action="store_true",
+        help="Re-run only leak-free LOFO evaluation and update step5_lofo_metrics.csv and plot.",
+    )
     return parser.parse_args()
 
 
@@ -401,6 +419,14 @@ def main() -> None:
         lofo_df = pd.read_csv(args.results_dir / "step5_lofo_metrics.csv")
         real_pred_df = pd.read_csv(args.results_dir / "step5_real_world_predictions.csv")
         real_summary_df = pd.read_csv(args.results_dir / "step5_real_world_summary.csv")
+    elif args.lofo_only:
+        df = pd.read_csv(args.data_path)
+        lofo_df = run_lofo_evaluation(df, seed=DEFAULT_SEED)
+        lofo_df.to_csv(args.results_dir / "step5_lofo_metrics.csv", index=False)
+        multiseed_summary = pd.read_csv(args.results_dir / "step5_multiseed_summary.csv")
+        per_fam_df = pd.read_csv(args.results_dir / "step5_per_family_metrics.csv")
+        real_pred_df = pd.read_csv(args.results_dir / "step5_real_world_predictions.csv")
+        real_summary_df = pd.read_csv(args.results_dir / "step5_real_world_summary.csv")
     else:
         df = pd.read_csv(args.data_path)
         tuning_df = pd.read_csv(args.tuning_path)
@@ -411,7 +437,7 @@ def main() -> None:
             df, tuning_df, tuple(args.seeds)
         )
         per_fam_df = run_per_family_evaluation(df, bundle)
-        lofo_df = run_lofo_evaluation(df, tuning_df, seed=DEFAULT_SEED)
+        lofo_df = run_lofo_evaluation(df, seed=DEFAULT_SEED)
         real_pred_df, real_summary_df = run_real_world_evaluation(
             bundle, args.real_dir, seed=DEFAULT_SEED
         )

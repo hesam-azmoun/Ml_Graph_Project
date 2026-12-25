@@ -864,9 +864,9 @@ def render_report_md(d: dict[str, Any]) -> str:
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 {tl_fam_md}
 
-#### ث) جدول کامل `LOFO` (کنار گذاشتن یک خانواده — تمام ۴ مدل، `log_lambda2`)
+#### ث) جدول کامل `LOFO` (کنار گذاشتن یک خانواده — تمام ۴ مدل، `log_lambda2`، تنظیم ابرپارامتر بدون خانواده‌ی کنارگذاشته‌شده)
 
-> **هشدار روش‌شناختی (نشت خفیف در تنظیم ابرپارامتر):** در آزمایش `LOFO`، مدل روی ۸ خانواده بازآموزش دیده اما **ابرپارامترهای آن از `step4_val_tuning_summary.csv` گرفته شده‌اند که روی `val` شامل خانواده‌ی کنارگذاشته‌شده tune شده‌اند**؛ بنابراین این اعداد را باید با این احتیاط تفسیر کرد.
+در این ارزیابی (`eval_multidim.py`, `tuned_without_heldout = True`)، برای هر زوج `(مدل، خانواده‌ی کنارگذاشته‌شده)` ابرپارامترها منحصراً روی `train` و `val` همان ۸ خانواده‌ی دیگر با فضای جست‌وجوی `train_tabular.py` تنظیم شده‌اند و خانواده‌ی کنارگذاشته‌شده فقط در `test` ظاهر می‌شود (`SEED = 42`).
 
 | خانواده‌ی کنارگذاشته | مدل | MAE | $R^2$ | MAPE (%) | MdAPE (%) | Spearman | `log_rmse` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -954,7 +954,7 @@ def render_report_md(d: dict[str, Any]) -> str:
 2. **هش 1-WL و قدرت بیان `GIN`:** هش `weisfeiler_lehman_graph_hash` آزمون هم‌ریختی نیست (برخورد گراف‌های منظم هماندازه) و طبق [9]، قدرت بیان معماری `GIN` نیز از آزمون **1-WL** فراتر نمی‌رود؛ بنابراین تفکیک ساختارهای منظم هم‌درجه با $\\lambda_2$ متفاوت هم از نظر فیلتر داده و هم از نظر تئوری `GIN` محدود است.
 3. **سرعت واقعی و سربار Python/NetworkX:** خط لوله‌ی فعلی از حل‌گرهای تُنُک دقیق (`lanczos_cI_minus_L` و `shift_invert_eigsh`) کندتر است؛ استفاده‌ی عملی از ML نیازمند استخراج ویژگی به زبان C/C++ (یا ویژگی‌های کم‌هزینه‌تر) و/یا شرایط استنتاج دسته‌ای روی GPU است.
 4. **تعمیم اندازه و برون‌یابی `ER`:** درخت‌ها در `log_lambda2` روی `ER` دیده‌نشده (`LOFO`) و روی `Tree`/`Bottleneck` در `test_large` دچار خطای جدی می‌شوند؛ آزمایش هدف $\\ln(\\lambda_2 / \\delta)$ و ترکیب مدل خطی/عصبی با درخت پیشنهاد می‌شود.
-5. **نقص ارزیابی فعلی GNN و `LOFO`:** نیاز به اجرای ۵ بذر GNN کامل و ablation `is_articulation` روی Colab و بازتنظیم ابرپارامترهای `LOFO` بدون حضور خانواده‌ی کنارگذاشته‌شده در `val`.
+5. **نقص ارزیابی فعلی GNN:** نیاز به اجرای ۵ بذر GNN کامل و ablation `is_articulation` روی Google Colab (`colab_train_gnn.ipynb`). (تنظیم ابرپارامترهای `LOFO` بدون خانواده‌ی کنارگذاشته‌شده اصلاح و انجام شد.)
 
 ---
 
@@ -1185,8 +1185,8 @@ def render_report_html(d: dict[str, Any]) -> str:
   <div class="page-break"></div>
 
   <h2><span class="sec-num">۶</span> <code>LOFO</code> کامل و ۱۰ شبکه‌ی واقعی</h2>
-  <h3>۶.۱. جدول کامل <code>LOFO</code> (۴ مدل × ۹ خانواده)</h3>
-  <p class="callout warn"><strong>هشدار:</strong> ابرپارامترهای <code>LOFO</code> روی <code>val</code> شامل خانواده‌ی کنارگذاشته‌شده tune شده‌اند. با کنار گذاشتن <code>ER</code>، مدل‌های درختی برون‌یابی نمی‌کنند (<code>RF R²={_f(lf['er_r2_rf'])}</code>، <code>XGB R²={_f(lf['er_r2_xgb'])}</code> در برابر <code>Ridge R²={_f(lf['er_r2_ridge'])}</code> و <code>MLP R²={_f(lf['er_r2_mlp'])}</code>). در <code>SBM</code> خطای <code>XGBoost</code> برابر <code>{_pct(lf['sbm_mape_xgb'])}</code> است. در <code>Bottleneck</code> نسبت بهبود <code>XGBoost</code> نسبت به فیدلر <strong>{_f(lf['mape_ratio'],1)}× بر حسب MAPE</strong> و <strong>{_f(lf['mae_ratio'],1)}× بر حسب MAE</strong> است.</p>
+  <h3>۶.۱. جدول کامل <code>LOFO</code> (۴ مدل × ۹ خانواده — تنظیم ابرپارامتر بدون خانواده‌ی کنارگذاشته‌شده)</h3>
+  <p class="callout">برای هر زوج (مدل، خانواده‌ی کنارگذاشته‌شده)، ابرپارامترها منحصراً روی <code>train/val</code> همان ۸ خانواده‌ی دیگر تنظیم شده‌اند (<code>tuned_without_heldout=True</code>). با کنار گذاشتن <code>ER</code>، مدل‌های درختی برون‌یابی نمی‌کنند (<code>RF R²={_f(lf['er_r2_rf'])}</code>، <code>XGB R²={_f(lf['er_r2_xgb'])}</code> در برابر <code>Ridge R²={_f(lf['er_r2_ridge'])}</code> و <code>MLP R²={_f(lf['er_r2_mlp'])}</code>). در <code>SBM</code> خطای <code>XGBoost</code> برابر <code>{_pct(lf['sbm_mape_xgb'])}</code> است. در <code>Bottleneck</code> نسبت بهبود <code>XGBoost</code> نسبت به فیدلر <strong>{_f(lf['mape_ratio'],1)}× بر حسب MAPE</strong> و <strong>{_f(lf['mae_ratio'],1)}× بر حسب MAE</strong> است.</p>
   {lofo_tbl_h}
 
   <h3>۶.۲. ارزیابی مقدماتی ۱۰ شبکه‌ی واقعی (<code>n = 10</code>)</h3>

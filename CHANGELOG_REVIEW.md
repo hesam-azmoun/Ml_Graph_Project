@@ -27,6 +27,29 @@
 | **8. ۱۰ شبکه‌ی واقعی** | خطا و بازه‌ی اطمینان | تأکید صرف روی `NetScience` (`2.12%`) بدون CI و جدول کامل | جدول همه‌ی ۱۰ شبکه + CI95 بوت‌استرپ (`step5_real_world_ci.csv`): `XGBoost MAPE = 21.84%` (`CI95: [13.82%, 30.79%]`, `MdAPE=20.48%`, بازه `2.12%` تا `48.09%`)؛ `MLP = 17.14%` (`CI95: [10.29%, 26.30%]`) | ارائه‌ی شفاف `n=10` مقدماتی و پهن‌بودن CI |
 | **9. آزمایش حذفی (`ablation`)** | تک‌بذر (`seed=42`) → ۵ بذر (`42..46`) | تک‌بذر: Full `MAPE=10.66%`, `No EB MAE=0.1225`, `No BFS+Bounds=12.17%`, `No Bot SBM=37.92%` | ۵ بذر (`step6_ablation_multiseed_summary.csv`): Full `MAPE=10.64% ± 0.10%` (`MAE=0.1294 ± 0.0061`)؛ `No EB`: **`MAE=0.1248 ± 0.0033`**, `R²=0.9966 ± 0.0002`, `Bottleneck MAPE: 15.10% → 11.19%`؛ `No BFS+Bounds`: `MAPE=11.94% ± 0.18%` (`+1.30 pp`)؛ `No Bot SBM`: `20.04% → 37.79%` | تکرار ۵ بذری و ثبت صریح «سهم SHAP ≠ ضرورت ویژگی» |
 | **13. سقف `XGBoost n_estimators`** | `1500` → `3000` | `best_iteration=1382` (`log_lambda2`), `1194` (`ratio_delta`) | **بدون تغییر عددی!** (`best_iteration` دقیقاً `1382` و `1194` باقی ماند؛ تمام معیارهای `val`/`test`/`test_large` تا ۶ رقم اعشار یکسان بودند) | افزایش سقف در `train_tabular.py` بدون نیاز به بازنویسی ردیف‌های وابسته |
+| **15. رفع نشت ابرپارامتر `LOFO`** | تنظیم ابرپارامتر `LOFO` (۹ خانواده × ۴ مدل) | ابرپارامترها از `step4_val_tuning_summary.csv` (شامل خانواده‌ی کنارگذاشته‌شده در `val`) خوانده می‌شدند | تنظیم مستقل با `_select_best_config_for_pair` روی `train/val` همان ۸ خانواده (`tuned_without_heldout=True`, `SEED=42`)؛ `XGBoost/ER`: `R² 0.4400→0.4820`, `MAPE 16.39%→17.16%`, `log_rmse 0.3822→0.3598`؛ `MLP/ER`: `R² 0.9912→0.9906`, `MAPE 12.14%→9.74%`؛ `XGBoost/SBM`: `MAPE 51.64%→49.20%`؛ `XGBoost/Tree`: `MAPE 22.11%→17.28%`؛ `XGBoost/Grid`: `MAPE 27.19%→21.00%`؛ `XGBoost/WS`: `MAPE 17.69%→16.87%`؛ `XGBoost/Random_Regular`: `MAPE 9.64%→10.46%`؛ `MLP/Random_Regular`: `MAPE 8.85%→20.34%`؛ `MLP/BA`: `MAPE 9.33%→17.70%`؛ `Bottleneck/XGBoost`: بدون تغییر (`MAPE=252.88%`, `MAE=0.0508`, نسبت به فیدلر `190.7×` در MAPE و `56.2×` در MAE)؛ `RF/ER`: بدون تغییر (`R²=0.3332`)؛ `Ridge/ER`: بدون تغییر (`R²=0.9882`) (`step5_lofo_metrics.csv`) | حذف کامل نشت اطلاعات در `eval_multidim.py` و افزودن تست‌های واحد جلوگیری از نشت |
+
+### جزئیات کامل تغییر `LOFO` (قبل → بعد، فقط ردیف‌های تغییریافته)
+
+| خانواده | مدل | `MAE` (قبل → بعد) | `R²` (قبل → بعد) | `MAPE %` (قبل → بعد) | `log_rmse` (قبل → بعد) |
+| --- | --- | --- | --- | --- | --- |
+| `ER` | `XGBoost` | `3.5230 → 3.4204` | `0.4400 → 0.4820` | `16.39% → 17.16%` | `0.3822 → 0.3598` |
+| `ER` | `MLP` | `0.7164 → 0.6883` | `0.9912 → 0.9906` | `12.14% → 9.74%` | `0.1597 → 0.1311` |
+| `BA` | `XGBoost` | `0.3926 → 0.3923` | `0.9198 → 0.9200` | `14.82% → 14.82%` | `0.2098 → 0.2098` |
+| `BA` | `MLP` | `0.1955 → 0.3399` | `0.9737 → 0.9604` | `9.33% → 17.70%` | `0.1211 → 0.2467` |
+| `WS` | `XGBoost` | `0.1638 → 0.1537` | `0.9766 → 0.9782` | `17.69% → 16.87%` | `0.2727 → 0.2574` |
+| `Random_Regular` | `XGBoost` | `0.3242 → 0.3799` | `0.9811 → 0.9711` | `9.64% → 10.46%` | `0.1244 → 0.1286` |
+| `Random_Regular` | `MLP` | `0.3530 → 0.6496` | `0.9697 → 0.9413` | `8.85% → 20.34%` | `0.1089 → 0.2633` |
+| `SBM` | `Ridge` | `0.8055 → 0.8009` | `0.6140 → 0.6181` | `66.52% → 65.76%` | `0.7316 → 0.7275` |
+| `SBM` | `RandomForest` | `0.4965 → 0.5061` | `0.8616 → 0.8495` | `65.03% → 63.29%` | `0.5757 → 0.5636` |
+| `SBM` | `XGBoost` | `0.4457 → 0.4680` | `0.8751 → 0.8641` | `51.64% → 49.20%` | `0.4928 → 0.4760` |
+| `SBM` | `MLP` | `0.5998 → 0.5968` | `0.8182 → 0.8241` | `89.68% → 90.42%` | `0.7366 → 0.7355` |
+| `RGG` | `XGBoost` | `0.3030 → 0.3030` | `0.8889 → 0.8889` | `22.66% → 22.66%` | `0.3247 → 0.3247` |
+| `Tree` | `XGBoost` | `0.0019 → 0.0018` | `0.9302 → 0.9196` | `22.11% → 17.28%` | `0.2432 → 0.2227` |
+| `Grid` | `XGBoost` | `0.0455 → 0.0424` | `0.8922 → 0.9141` | `27.19% → 21.00%` | `0.3019 → 0.2413` |
+| `Grid` | `MLP` | `0.0457 → 0.0398` | `0.8950 → 0.9157` | `20.26% → 17.51%` | `0.2576 → 0.2281` |
+
+*(سایر جفت‌های `LOFO` — از جمله `Ridge/ER`, `RandomForest/ER`, `Ridge/BA`, `RandomForest/BA`, `Ridge/WS`, `RandomForest/WS`, `MLP/WS`, `Ridge/Random_Regular`, `RandomForest/Random_Regular`, `Ridge/RGG`, `RandomForest/RGG`, `MLP/RGG`, `Ridge/Tree`, `RandomForest/Tree`, `MLP/Tree`, `Ridge/Grid`, `RandomForest/Grid` و همه‌ی ۴ مدل روی `Bottleneck` — دقیقاً همان ابرپارامترها و معیارهای قبلی را تولید کردند.)*
 
 ---
 
@@ -37,7 +60,8 @@
 - **11 (`eval_speedup_fair.py`, گزارش/اسلایدها):** تفکیک زمان استخراج CPU پنج ویژگی رأسی GNN (`gnn_node_feat_sec`) و تصریح این‌که `0.157 ms/graph` فقط forward pass روی GPU است.
 - **12 (`requirements.txt`, `requirements-gnn.txt`):** تبدیل `requirements.txt` از UTF-16 LE / CRLF به UTF-8 / LF و ایجاد `requirements-gnn.txt` (`torch`, `torch_geometric`).
 - **14 (کل مستندات و گزارش‌ها):** تغییر «ویژگی‌های خطی/شبه‌خطی» به **«ویژگی‌های سریع غیرطیفی»**.
-- **تست واحد (`tests/test_review_fixes.py`):** افزودن ۱۱ تست جدید برای منطق بولد `make_readme_table.py`، تطابق Lanczos و فیلتر دقت `eval_speedup_fair.py`، بررسی شاخه‌ی مرده‌ی تک‌جامعه و تشخیص Lollipop، تقسیم لایه‌ای و bootstrap CI، و حذف ویژگی/تجمیع GNN بدون وابستگی به `torch`.
+- **تست واحد (`tests/test_review_fixes.py`):** افزودن ۱۳ تست جدید برای منطق بولد `make_readme_table.py`، تطابق Lanczos و فیلتر دقت `eval_speedup_fair.py`، بررسی شاخه‌ی مرده‌ی تک‌جامعه و تشخیص Lollipop، تقسیم لایه‌ای و bootstrap CI، حذف ویژگی/تجمیع GNN بدون وابستگی به `torch`، و تضمین نبود نشت اطلاعات در `run_lofo_evaluation` (`TestLofoNoLeakage`).
+- **15 (`eval_multidim.py`, `build_reports.py`, `REPORT.md`, `report.html`, `slides.html`):** حذف هشدار «نشت خفیف» در بخش `LOFO`، افزودن ستون `tuned_without_heldout=True` و `best_params` در `results/step5_lofo_metrics.csv` و افزودن گزینه‌ی `--lofo-only` در `eval_multidim.py`. بازسازی `figures/step5_generalization_summary.png`، `report.pdf` و `slides.pdf`.
 
 ---
 
